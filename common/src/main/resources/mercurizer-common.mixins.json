@@ -13,6 +13,12 @@
     "addon.SodiumConfigBuilderMixin",
     "addon.SodiumDebugEntryMixin",
     "addon.MercurizerTitleScreenMixin",
-    "addon.MercurizerPauseScreenMixin"
+    "addon.MercurizerPauseScreenMixin",
+    "addon.MercurizerMinecraftMixin",
+    "addon.ClientLevelMixin",
+    "addon.LevelRendererMixin",
+    "addon.MergeBlockRendererMixin",
+    "addon.MergeMeshingTaskMixin",
+    "addon.MergeShaderLoaderMixin"
   ]
 }
