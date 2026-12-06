@@ -26,16 +26,19 @@ public final class MercurizerVulkanBenchmark {
 
     private MercurizerVulkanBenchmark() {}
 
-    public static double[] run() {
+    /**
+     * @param deviceName the card the game renders with, measured instead of the first one found; may be null
+     */
+    public static double[] run(String deviceName) {
         try {
-            return doRun();
+            return doRun(deviceName);
         } catch (Exception e) {
             LOGGER.warn("[Mercurizer] Vulkan GPU benchmark failed: {}", e.getMessage());
             return null;
         }
     }
 
-    private static double[] doRun() {
+    private static double[] doRun(String deviceName) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             VkApplicationInfo appInfo = VkApplicationInfo.calloc(stack)
                     .sType(VK_STRUCTURE_TYPE_APPLICATION_INFO)
@@ -50,14 +53,14 @@ public final class MercurizerVulkanBenchmark {
             VkInstance instance = new VkInstance(pp.get(0), instanceCreateInfo);
 
             try {
-                return setupAndRun(instance);
+                return setupAndRun(instance, deviceName);
             } finally {
                 vkDestroyInstance(instance, null);
             }
         }
     }
 
-    private static double[] setupAndRun(VkInstance instance) {
+    private static double[] setupAndRun(VkInstance instance, String deviceName) {
         VkPhysicalDevice physDevice = null;
         int transferQueueFamily = -1;
         int queueTimestampBits = 0;
@@ -82,11 +85,12 @@ public final class MercurizerVulkanBenchmark {
                     if (queueInfo == null) continue;
 
                     boolean discrete = props.deviceType() == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
-                    if (physDevice == null || discrete) {
+                    boolean gameDevice = props.deviceNameString().equals(deviceName);
+                    if (physDevice == null || discrete || gameDevice) {
                         physDevice = dev;
                         transferQueueFamily = queueInfo[0];
                         queueTimestampBits = queueInfo[1];
-                        if (discrete) break;
+                        if (gameDevice || (discrete && deviceName == null)) break;
                     }
                 }
             }

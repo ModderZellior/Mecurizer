@@ -45,18 +45,22 @@ public final class MercurizerTuning {
     public static float getUploadFraction() {
         MercurizerConfig.Values config = MercurizerConfig.get();
         float f = getBaseUploadFraction();
+        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return f;
         if (MercurizerConfig.isEnabled(config.antiStutter) && MercurizerFrameTracker.isRecovering()) f *= 0.50f;
         Minecraft mc = Minecraft.getInstance();
         if (MercurizerConfig.isEnabled(config.vsyncConservative)
                 && mc != null && Boolean.TRUE.equals(mc.options.enableVsync().get())) {
             f *= 0.80f;
         }
+        // on phones every round that dropped below the measured share lost the whole gain while flying
+        if (MercurizerMobile.isMobile()) return Math.max(f, getBaseUploadFraction());
         return f;
     }
 
     public static long getMinUploadBudgetNs() {
         MercurizerConfig.Values config = MercurizerConfig.get();
         if (config.minUploadBudgetMs != null) return (long) (config.minUploadBudgetMs * 1_000_000L);
+        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return MercurizerFrameTracker.getConfiguredBudgetNs();
         if (!MercurizerConfig.isEnabled(config.dynamicUploadScaling)) return MercurizerFrameTracker.getConfiguredBudgetNs();
         return MercurizerFrameTracker.getUploadBudgetNs();
     }
@@ -159,6 +163,8 @@ public final class MercurizerTuning {
         if (lastResult == null) return;
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().adaptiveRefinement)) return;
         if (MercurizerConfig.hasMeasurementOverrides()) return;
+        // the test compares rounds with each other, the share must not move between them
+        if (MercurizerRuntimePolicy.isTestRunning()) return;
         if (!MercurizerFrameTracker.isStable()) return;
 
         float uploadFraction = MercurizerFrameTracker.getUploadFraction();
@@ -182,6 +188,9 @@ public final class MercurizerTuning {
         float refinedFraction = MercurizerFrameTracker.stableFractionSum / MercurizerFrameTracker.stableSamples;
         long refinedBudget = (long)(MercurizerFrameTracker.stableBudgetSum / MercurizerFrameTracker.stableSamples);
         MercurizerFrameTracker.resetRefinementWindow();
+
+        // a lower share cost phones their flying gain in the comparison, so there it only goes up
+        if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
 
         if (refinedFraction < uploadFraction * 0.70f) {
             LOGGER.warn("[Mercurizer] Refinement skipped — fraction dropped too far (thermal throttle suspected)");

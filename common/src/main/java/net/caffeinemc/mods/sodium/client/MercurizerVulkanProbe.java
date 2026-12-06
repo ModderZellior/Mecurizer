@@ -1,5 +1,6 @@
 package net.caffeinemc.mods.sodium.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.*;
@@ -17,6 +18,17 @@ public final class MercurizerVulkanProbe {
     private static volatile boolean probed = false;
 
     private MercurizerVulkanProbe() {}
+
+    /**
+     * @return the name of the graphics card the game renders with, or null before the device exists
+     */
+    public static String gameDeviceName() {
+        try {
+            return RenderSystem.getDevice().getDeviceInfo().name();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
 
     public static MercurizerVulkanDeviceInfo probe() {
         if (probed) return cached;
@@ -68,11 +80,14 @@ public final class MercurizerVulkanProbe {
             PointerBuffer devices = stack.mallocPointer(count.get(0));
             vkEnumeratePhysicalDevices(instance, count, devices);
 
+            // laptops with two graphics chips list both; the one the game picked is the one that matters
+            String wanted = gameDeviceName();
             MercurizerVulkanDeviceInfo best = null;
             for (int i = 0; i < count.get(0); i++) {
                 VkPhysicalDevice dev = new VkPhysicalDevice(devices.get(i), instance);
                 MercurizerVulkanDeviceInfo info = readDeviceInfo(dev);
                 if (info == null) continue;
+                if (info.deviceName.equals(wanted)) return info;
                 // prefer discrete over integrated
                 if (best == null || (!info.isIntegrated && best.isIntegrated)) best = info;
             }
