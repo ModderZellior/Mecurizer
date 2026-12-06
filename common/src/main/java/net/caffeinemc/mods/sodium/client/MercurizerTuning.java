@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 
 public final class MercurizerTuning {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
+    private static final float MIN_LIVE_UPLOAD_FRACTION = 0.015f;
 
     private static volatile float uploadFraction = 0.04f;
     private static volatile long minUploadBudgetNs = 500_000L;
@@ -32,9 +33,9 @@ public final class MercurizerTuning {
         double chunkBw = result.smallBufferUploadBandwidthMBps > 0 ? result.smallBufferUploadBandwidthMBps
                        : (result.bufferUploadBandwidthMBps > 0 ? result.bufferUploadBandwidthMBps : 500.0);
         chunkBw = Math.max(chunkBw, 50.0);
-        double cpuMOps = Math.max(result.cpuThroughputMOpsPerSec, 50.0);
+        double cpuScore = Math.max(result.cpuThroughputMOpsPerSec, 50.0);
 
-        double cpuNorm = Math.max(0.5, Math.min(1.75, cpuMOps / 800.0));
+        double cpuNorm = Math.max(0.5, Math.min(1.75, cpuScore / 800.0));
         uploadFraction = (float) Math.max(0.02, Math.min(0.07, 0.04 * cpuNorm));
         if (result.isLowConfidence) {
             MercurizerCapabilities caps = MercurizerCapabilities.getCached();
@@ -57,10 +58,10 @@ public final class MercurizerTuning {
         }
 
         String texThrottleDesc;
-        if (cpuMOps >= 900.0) {
+        if (cpuScore >= 900.0) {
             textureAnimThresholdNs = Long.MAX_VALUE;
             texThrottleDesc = "always on";
-        } else if (cpuMOps >= 450.0) {
+        } else if (cpuScore >= 450.0) {
             textureAnimThresholdNs = 22_000_000L;
             texThrottleDesc = "22 ms threshold";
         } else {
@@ -75,7 +76,7 @@ public final class MercurizerTuning {
                 String.format("%.1f", uploadFraction * 100));
         LOGGER.info("[Mercurizer]   Min upload budget: Sodium default 2.0 ms -> Mercurizer {} ms",
                 String.format("%.3f", minUploadBudgetNs / 1_000_000.0));
-        LOGGER.info("[Mercurizer]   Texture anim throttle: {}  (Chunk: {} MB/s, CPU: {} MOps/s)",
+        LOGGER.info("[Mercurizer]   Texture anim throttle: {}  (Chunk: {} MB/s, CPU score: {})",
                 texThrottleDesc,
                 String.format("%.0f", chunkBw),
                 String.format("%.0f", result.cpuThroughputMOpsPerSec));
@@ -105,11 +106,16 @@ public final class MercurizerTuning {
     public static void checkRefinement() {
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().adaptiveRefinement)) return;
         if (MercurizerConfig.hasMeasurementOverrides()) return;
+        // the test compares rounds with each other, the share must not move between them
+        if (MercurizerRuntimePolicy.isTestRunning()) return;
         if (!MercurizerFrameTracker.isRefinementReady()) return;
         if (lastResult == null) return;
         float refinedFraction = MercurizerFrameTracker.getRefinedFraction();
         long refinedBudget = MercurizerFrameTracker.getRefinedBudgetNs();
         if (refinedFraction <= 0 || refinedBudget <= 0) return;
+
+        // a lower share cost phones their flying gain in the comparison, so there it only goes up
+        if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
 
         // Thermal throttle detection — skip refinement if fraction dropped >30% below current
         if (refinedFraction < uploadFraction * 0.70f) {
@@ -155,6 +161,7 @@ public final class MercurizerTuning {
     public static float getUploadFraction() {
         MercurizerConfig.Values config = MercurizerConfig.get();
         float base = getBaseUploadFraction();
+        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return base;
         float f = MercurizerConfig.isEnabled(config.dynamicUploadScaling)
                 ? MercurizerFrameTracker.getDynamicUploadFraction(base)
                 : base;
@@ -166,11 +173,15 @@ public final class MercurizerTuning {
                 && mc != null && Boolean.TRUE.equals(mc.options.enableVsync().get())) {
             f *= 0.80f;
         }
-        return f;
+        // on phones every round that dropped below the measured share lost the whole gain while flying
+        if (MercurizerMobile.isMobile()) return Math.max(f, base);
+        // throttling below this made chunk loading noticeably slower on weak iGPUs
+        return Math.max(f, Math.min(base, MIN_LIVE_UPLOAD_FRACTION));
     }
 
     public static long getMinUploadBudgetNs() {
         long base = getBaseMinUploadBudgetNs();
+        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return base;
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().dynamicUploadScaling)) return base;
         return MercurizerFrameTracker.getDynamicMinBudgetNs(base);
     }

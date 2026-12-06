@@ -1,7 +1,12 @@
 package net.caffeinemc.mods.sodium.mixin.addon;
 
 import net.caffeinemc.mods.sodium.client.MercurizerBenchmarkResult;
+import net.caffeinemc.mods.sodium.client.MercurizerBottleneck;
 import net.caffeinemc.mods.sodium.client.MercurizerCapabilities;
+import net.caffeinemc.mods.sodium.client.MercurizerMobile;
+import net.caffeinemc.mods.sodium.client.MercurizerStutterAnalyzer;
+import net.caffeinemc.mods.sodium.client.mesh.MercurizerMeshing;
+import net.caffeinemc.mods.sodium.client.mesh.MergeStats;
 import net.caffeinemc.mods.sodium.client.MercurizerTuning;
 import net.minecraft.client.gui.components.DebugScreenOverlay;
 import org.spongepowered.asm.mixin.Mixin;
@@ -42,6 +47,8 @@ public class MercurizerDebugScreenOverlayMixin {
 
         if (caps != null) {
             extra.add("GPU: " + caps.renderer);
+            String mobile = MercurizerMobile.describe();
+            if (mobile != null) extra.add("Device: " + mobile + " (phone settings)");
             if (caps.totalVramMb > 0) {
                 extra.add("VRAM: " + caps.totalVramMb + " MB");
             }
@@ -52,7 +59,7 @@ public class MercurizerDebugScreenOverlayMixin {
         if (result != null) {
             extra.add(String.format("GPU upload: %.0f MB/s (large) / %.0f MB/s (small)",
                     result.bufferUploadBandwidthMBps, result.smallBufferUploadBandwidthMBps));
-            extra.add(String.format("CPU: %.0f MOps/s x %d cores",
+            extra.add(String.format("CPU score: %.0f x %d threads",
                     result.cpuThroughputMOpsPerSec, result.availableProcessors));
             extra.add("Benchmark: " + (result.isRefined ? "Refined" : "Synthetic"));
         }
@@ -68,6 +75,22 @@ public class MercurizerDebugScreenOverlayMixin {
         } else {
             extra.add(String.format("Upload: %.1f%% frame / budget %.2f ms",
                     baseFraction * 100, liveBudget / 1_000_000.0));
+        }
+        double idle = MercurizerBottleneck.getGpuIdle();
+        extra.add(String.format("Limited by: %s (GPU idle %s, swap wait %.0f%%)",
+                MercurizerBottleneck.describe(), idle < 0 ? "n/a" : String.format("%.0f%%", idle * 100),
+                MercurizerBottleneck.getSwapShare() * 100));
+        if (MercurizerMeshing.isEnabled()) {
+            long[] t = MergeStats.totals();
+            extra.add(String.format("Meshing: vanilla <%d, exact <%d, fast beyond / %d faces -> %d quads",
+                    MercurizerMeshing.getVanillaRadius(), MercurizerMeshing.getExactRadius(), t[0], t[1]));
+        }
+        if (MercurizerStutterAnalyzer.isEnabled() && MercurizerStutterAnalyzer.getLastCause() != null) {
+            extra.add(String.format("Stutters: %d / last: %s, %.0f ms, %ds ago",
+                    MercurizerStutterAnalyzer.getTotal(),
+                    MercurizerStutterAnalyzer.getLastCause().label,
+                    MercurizerStutterAnalyzer.getLastStutterFrameNs() / 1_000_000.0,
+                    MercurizerStutterAnalyzer.getLastStutterAgeMs() / 1000));
         }
         if (caps != null) {
             String exts = (caps.hasDirectStateAccess ? "DSA " : "") +
