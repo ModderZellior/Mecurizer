@@ -22,7 +22,7 @@ public final class MercurizerBenchmarkController {
             if (latest != null && "Vulkan".equals(latest.rendererAtBenchmarkTime)) {
                 MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(mc.gameDirectory);
                 MercurizerBenchmarkResult toApply = weighted != null ? weighted : latest;
-                LOGGER.info("[Mercurizer] Loaded stored Vulkan benchmark — CPU: {} MOps/s x {} cores",
+                LOGGER.info("[Mercurizer] Loaded stored Vulkan benchmark — CPU score: {} x {} threads",
                         String.format("%.0f", latest.cpuThroughputMOpsPerSec), latest.availableProcessors);
                 MercurizerTuning.apply(toApply);
                 MercurizerTuning.setLatestRaw(latest);
@@ -65,7 +65,7 @@ public final class MercurizerBenchmarkController {
         MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(mc.gameDirectory);
         MercurizerBenchmarkResult latest   = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
         if (weighted != null) {
-            LOGGER.info("[Mercurizer] Loaded stored benchmark results — GPU: {}/{} MB/s  CPU: {} MOps/s x {} cores",
+            LOGGER.info("[Mercurizer] Loaded stored benchmark results — GPU: {}/{} MB/s  CPU score: {} x {} threads",
                     String.format("%.0f", weighted.bufferUploadBandwidthMBps),
                     String.format("%.0f", weighted.smallBufferUploadBandwidthMBps),
                     String.format("%.0f", weighted.cpuThroughputMOpsPerSec),

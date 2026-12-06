@@ -17,6 +17,11 @@
     "addon.MercurizerMinecraftMixin",
     "addon.MercurizerWindowMixin",
     "addon.MercurizerTitleScreenMixin",
-    "addon.MercurizerPauseScreenMixin"
+    "addon.MercurizerPauseScreenMixin",
+    "addon.LevelRendererMixin",
+    "addon.MergeBlockRendererMixin",
+    "addon.MergeMeshingTaskMixin",
+    "addon.ChunkBuilderTaskAccessor",
+    "addon.MergeShaderLoaderMixin"
   ]
 }

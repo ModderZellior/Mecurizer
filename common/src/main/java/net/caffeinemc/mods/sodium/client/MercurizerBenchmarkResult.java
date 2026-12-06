@@ -15,6 +15,16 @@ public final class MercurizerBenchmarkResult {
     public final boolean isLowConfidence;
     public final int largeBufferSizeBytes;
     public final int smallBufferSizeBytes;
+    // v3 fields, 0 when loaded from an older benchmark
+    public double fillMPixelsPerMs;
+    public double trianglesPerMs;
+    public double cpuSingleSectionsPerMs;
+    public double cpuMultiSectionsPerMs;
+    public int maxHeapMb;
+    public int benchmarkWidth;
+    public int benchmarkHeight;
+    // what a merged face costs the GPU per million pixels on top of a normal one, 0 when never measured, -1 when it couldn't be
+    public double mergeShaderNsPerMpx;
 
     public MercurizerBenchmarkResult(
             double bufferUploadBandwidthMBps,
