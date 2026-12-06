@@ -2,15 +2,15 @@ import org.gradle.api.Project
 
 object BuildConfig {
     val MINECRAFT_VERSION: String = "1.21.11"
-    val SODIUM_VERSION: String = "0.8.14"
+    val SODIUM_VERSION: String = "0.8.15-beta.2"
     val NEOFORGE_VERSION: String = "21.11.42"
-    val FABRIC_LOADER_VERSION: String = "0.19.2"
+    val FABRIC_LOADER_VERSION: String = "0.19.5"
     val FABRIC_API_VERSION: String = "0.140.0+1.21.11"
     val SUPPORT_FRAPI : Boolean = true
 
     val PARCHMENT_VERSION: String? = null
 
-    val MOD_VERSION: String = "1.1"
+    val MOD_VERSION: String = "1.0"
 
     val RELEASE_TAG: String = "mc$MINECRAFT_VERSION-$MOD_VERSION"
 
@@ -21,7 +21,7 @@ object BuildConfig {
         val isReleaseBuild = project.hasProperty("build.release")
         val buildId = System.getenv("GITHUB_RUN_NUMBER")
 
-        val base = "$SODIUM_VERSION+mc$MINECRAFT_VERSION-$MOD_VERSION"
+        val base = "$MINECRAFT_VERSION-$MOD_VERSION+$SODIUM_VERSION"
 
         return if (buildId != null) {
             "$base-build.$buildId"
