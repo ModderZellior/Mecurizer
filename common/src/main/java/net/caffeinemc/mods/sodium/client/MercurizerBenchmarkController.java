@@ -22,7 +22,10 @@ public final class MercurizerBenchmarkController {
         if (caps == null) {
             MercurizerVulkanProbe.probe(); // logs device info on first call
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(gameDir);
-            if (latest != null && "Vulkan".equals(latest.driverVersionAtBenchmarkTime)) {
+            // results from before the GPU probe ran under Vulkan get measured again once
+            // and once more for the merged shader probe
+            boolean mergeMissing = latest != null && latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx <= 0;
+            if (latest != null && "Vulkan".equals(latest.driverVersionAtBenchmarkTime) && latest.benchmarkWidth > 0 && !mergeMissing) {
                 int count = MercurizerBenchmarkStore.loadGameStartCount(gameDir);
                 if (count < 3) {
                     MercurizerBenchmarkStore.incrementGameStartCount(gameDir);
@@ -36,7 +39,7 @@ public final class MercurizerBenchmarkController {
                 MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(gameDir);
                 MercurizerTuning.apply(weighted != null ? weighted : latest, gameDir);
                 MercurizerTuning.setLatestRaw(latest);
-                LOGGER.info("[Mercurizer] Loaded stored Vulkan benchmark — CPU: {} MOps/s x {} cores",
+                LOGGER.info("[Mercurizer] Loaded stored Vulkan benchmark — CPU score: {} x {} threads",
                         String.format("%.0f", latest.cpuThroughputMOpsPerSec), latest.availableProcessors);
                 doneThisSession = true;
                 return false;
@@ -77,7 +80,7 @@ public final class MercurizerBenchmarkController {
         MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(gameDir);
         if (weighted != null || latest != null) {
             MercurizerBenchmarkResult toApply = weighted != null ? weighted : latest;
-            LOGGER.info("[Mercurizer] Loaded stored benchmark results — GPU: {}/{} MB/s  CPU: {} MOps/s x {} cores",
+            LOGGER.info("[Mercurizer] Loaded stored benchmark results — GPU: {}/{} MB/s  CPU score: {} x {} threads",
                     String.format("%.0f", toApply.bufferUploadBandwidthMBps),
                     String.format("%.0f", toApply.smallBufferUploadBandwidthMBps),
                     String.format("%.0f", toApply.cpuThroughputMOpsPerSec),
