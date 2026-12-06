@@ -52,11 +52,11 @@ public class MercurizerConfigScreen extends Screen {
                 "Measured speed for chunk-sized uploads. Sets how long one chunk takes to upload, which decides the minimum upload budget."));
         y += ROW_HEIGHT;
         addRenderableWidget(new ValueSlider(leftX, y, "CPU", 50, 3_000, 10,
-                config.cpuMOps,
+                config.cpuScore,
                 () -> benchmark != null ? benchmark.cpuThroughputMOpsPerSec : 400,
-                v -> String.format("%.0f MOps/s", v),
-                v -> config.cpuMOps = v,
-                "Measured CPU speed in million operations per second. A faster CPU gets a larger upload share and less texture animation throttling."));
+                v -> String.format("%.0f", v),
+                v -> config.cpuScore = v,
+                "CPU score from the chunk building test (real meshing work on one thread). A faster CPU gets a larger upload share and less texture animation throttling."));
         y += ROW_HEIGHT;
         addRenderableWidget(new ValueSlider(leftX, y, "Round-trip latency", 0.01, 2.0, 0.01,
                 config.roundTripMs,
@@ -127,6 +127,11 @@ public class MercurizerConfigScreen extends Screen {
                         }));
 
         int bottomY = this.height - 28;
+        addRenderableWidget(Button.builder(Component.literal("More features..."),
+                        button -> this.minecraft.setScreen(new MercurizerFeatureScreen(this)))
+                .tooltip(Tooltip.create(Component.literal("Distance meshing and stutter analysis.")))
+                .bounds(this.width / 2 - 100, bottomY - 24, 200, 20)
+                .build());
         addRenderableWidget(Button.builder(Component.literal("Reset to Benchmark"), button -> {
                     MercurizerConfig.update(new MercurizerConfig.Values());
                     rebuildWidgets();
@@ -165,7 +170,7 @@ public class MercurizerConfigScreen extends Screen {
         this.minecraft.setScreen(this.returnScreen);
     }
 
-    private static class ValueSlider extends AbstractSliderButton {
+    static class ValueSlider extends AbstractSliderButton {
         private final String label;
         private final double min;
         private final double max;

@@ -1,7 +1,15 @@
 package net.caffeinemc.mods.sodium.mixin.addon;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.platform.Window;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import net.caffeinemc.mods.sodium.client.MercurizerBottleneck;
+import net.caffeinemc.mods.sodium.client.MercurizerMobile;
 import net.caffeinemc.mods.sodium.client.MercurizerRuntimePolicy;
+import net.caffeinemc.mods.sodium.client.MercurizerStutterAnalyzer;
+import net.caffeinemc.mods.sodium.client.MercurizerTestHooks;
+import net.caffeinemc.mods.sodium.client.MercurizerTestRecorder;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -17,8 +25,24 @@ public class MercurizerMinecraftMixin {
     @Unique
     private final LongArrayFIFOQueue fences = new LongArrayFIFOQueue();
 
+    @Unique
+    private long lastFrameStart = 0;
+
     @Inject(method = "runTick", at = @At("HEAD"))
     private void preRender(boolean tick, CallbackInfo ci) {
+        long now = System.nanoTime();
+        if (this.lastFrameStart != 0) {
+            long frameNs = now - this.lastFrameStart;
+            MercurizerStutterAnalyzer.onFrameFinished(frameNs);
+            MercurizerBottleneck.onFrameFinished(frameNs);
+            MercurizerTestRecorder.onFrameFinished(frameNs);
+            MercurizerTestHooks.onFrame(frameNs);
+            MercurizerMobile.onFrame(Minecraft.getInstance());
+        }
+        this.lastFrameStart = now;
+        MercurizerStutterAnalyzer.beginFrame();
+        MercurizerBottleneck.beginFrameGpu();
+
         if (!MercurizerRuntimePolicy.preferSafeStagingPath()) {
             return;
         }
@@ -33,6 +57,20 @@ public class MercurizerMinecraftMixin {
         }
 
         profiler.pop();
+    }
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/platform/Window;updateDisplay()V"))
+    private void timeSwap(Window window, Operation<Void> original) {
+        MercurizerBottleneck.endFrameGpu();
+        long start = System.nanoTime();
+        original.call(window);
+        MercurizerBottleneck.recordSwap(System.nanoTime() - start);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void tickTestTools(CallbackInfo ci) {
+        MercurizerTestHooks.onTick();
     }
 
     @Inject(method = "runTick", at = @At("RETURN"))
