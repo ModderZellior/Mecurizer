@@ -41,6 +41,10 @@ public class MercurizerInfoScreen extends Screen {
                 Component.literal("Close"), btn -> onClose())
                 .bounds(centerX + 55, bottomY, 100, 20)
                 .build());
+
+        if (MercurizerTesting.toolsVisible()) {
+            MercurizerTestHooks.addMenuButtons(this.returnScreen, centerX, bottomY - 24, this::addRenderableWidget);
+        }
     }
 
     @Override
@@ -51,7 +55,18 @@ public class MercurizerInfoScreen extends Screen {
 
         int x = 20;
         int y = 30;
-        for (String line : buildLines()) {
+        int bottom = this.height - 60;
+        List<String> lines = buildLines();
+        int needed = 0;
+        for (String line : lines) needed += line.isEmpty() ? 4 : 10;
+        // too tall for one column on small windows, so the second half moves to the right instead of under the buttons
+        int split = needed > bottom - y ? lines.indexOf("§Active Tuning") : -1;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (i == split) {
+                x = this.width / 2 + 10;
+                y = 30;
+            }
             if (line.isEmpty()) {
                 y += 4;
             } else if (line.startsWith("§")) {
@@ -69,6 +84,8 @@ public class MercurizerInfoScreen extends Screen {
         MercurizerCapabilities caps = MercurizerCapabilities.getCached();
 
         lines.add("§Hardware");
+        String mobile = MercurizerMobile.describe();
+        if (mobile != null) lines.add("Device: " + mobile + " (phone settings active)");
         if (caps != null) {
             lines.add("GPU: " + caps.renderer);
             lines.add("Vendor: " + caps.vendor);
@@ -90,8 +107,20 @@ public class MercurizerInfoScreen extends Screen {
                     lines.add(String.format("Round-trip latency: %.2f ms", result.smallBufferRoundTripNs / 1_000_000.0));
                 }
             }
-            lines.add(String.format("CPU: %.0f MOps/s x %d cores",
+            lines.add(String.format("CPU score: %.0f x %d threads",
                     result.cpuThroughputMOpsPerSec, result.availableProcessors));
+            if (result.cpuSingleSectionsPerMs > 0) {
+                lines.add(String.format("Chunk building: %.1f sections/ms (1 thread), %.0f (all threads)",
+                        result.cpuSingleSectionsPerMs, result.cpuMultiSectionsPerMs));
+            }
+            if (result.trianglesPerMs > 0) {
+                lines.add(result.fillMPixelsPerMs > 0
+                        ? String.format("GPU: %.0f Mpx/ms fill, %.1f M triangles/ms", result.fillMPixelsPerMs, result.trianglesPerMs / 1_000_000.0)
+                        : String.format("GPU: %.1f M triangles/ms", result.trianglesPerMs / 1_000_000.0));
+            }
+            lines.add("Limited by: " + MercurizerBottleneck.describe());
+            String advice = MercurizerBottleneck.advice();
+            if (advice != null) lines.add(advice);
             lines.add("Source: " + (result.isRefined ? "Refined (adaptive)" : "Synthetic"));
             if (result.benchmarkConfidenceScore > 0) {
                 String conf = result.isLowConfidence
