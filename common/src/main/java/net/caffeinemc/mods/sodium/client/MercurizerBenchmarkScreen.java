@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL32C;
 import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +18,7 @@ import java.util.List;
 
 public class MercurizerBenchmarkScreen extends Screen {
     private static final Logger MERC_LOG = LoggerFactory.getLogger("Mercurizer");
+    private static final int UPLOADS_PER_SAMPLE = 4;
 
     private static final int CHUNK_SIZE = 128 * 1024;
     private static final int WARMUP_FRAMES = 8;
@@ -25,9 +27,6 @@ public class MercurizerBenchmarkScreen extends Screen {
     private static final double TARGET_COV = 0.08;
     private static final int RAMP_SAMPLES = 12;
     private static final int LATENCY_RUNS = 20;
-    private static final int CPU_ARRAY_SIZE = 1024 * 1024;
-    private static final int CPU_WARMUP = 10;
-    private static final int CPU_RUNS = 25;
     private static final double COV_LOW_CONF = 0.20;
     private static final long LINGER_NS = 60_000_000L;
     private static final long RESULT_NS = 3_000_000_000L;
@@ -63,9 +62,9 @@ public class MercurizerBenchmarkScreen extends Screen {
     private int latencyIdx;
 
     private volatile Thread cpuThread = null;
-    private volatile double cpuMOps = 0;
+    private volatile double cpuScore = -1;
+    private volatile MercurizerCpuProbe.Result cpuProbe;
     private volatile double cpuCov = 0;
-    private volatile boolean cpuDone = false;
     private volatile boolean dismissed = false;
 
     private volatile double vkLargeBw = -1;
@@ -230,7 +229,7 @@ public class MercurizerBenchmarkScreen extends Screen {
                         ? String.format("High variance  -  re-running (attempt %d of 3)...", attemptNumber)
                         : "";
                 draw(graphics, cpuMsg, cpuSub, 0.90f);
-                if (cpuDone) handleBenchmarkDone();
+                if (cpuScore >= 0) handleBenchmarkDone();
             }
             case RESULT -> {
                 boolean timeout = result == null || now - resultSinceNs >= RESULT_NS;
@@ -242,9 +241,9 @@ public class MercurizerBenchmarkScreen extends Screen {
                 }
                 if (result == null) break;
                 String line1 = result.bufferUploadBandwidthMBps < 0
-                        ? String.format("Done.  CPU: %.0f MOps/s x %d cores",
+                        ? String.format("Done.  CPU score: %.0f x %d threads",
                                 result.cpuThroughputMOpsPerSec, result.availableProcessors)
-                        : String.format("Done.  Chunk: %.0f MB/s  |  Region: %.0f MB/s  |  CPU: %.0f MOps/s x %d",
+                        : String.format("Done.  Chunk: %.0f MB/s  |  Region: %.0f MB/s  |  CPU score: %.0f x %d",
                                 result.smallBufferUploadBandwidthMBps, result.bufferUploadBandwidthMBps,
                                 result.cpuThroughputMOpsPerSec, result.availableProcessors);
                 String line2 = String.format("Upload: %.1f%%  |  Min budget: %.3f ms%s",
@@ -258,11 +257,22 @@ public class MercurizerBenchmarkScreen extends Screen {
 
 
 
+    // a few uploads behind one fence, like a frame's worth of chunk uploads, instead of a full stall after each one
     private long measureUpload(ByteBuffer buf) {
         long t0 = System.nanoTime();
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buf, GL15.GL_STREAM_DRAW);
-        GL11.glFinish();
-        return System.nanoTime() - t0;
+        for (int i = 0; i < UPLOADS_PER_SAMPLE; i++) {
+            buf.rewind();
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buf, GL15.GL_STREAM_DRAW);
+        }
+        long fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+        // some translation layers on phones hand out no fences; a time limit keeps a broken one from hanging the game
+        if (fence != 0) {
+            GL32C.glClientWaitSync(fence, GL32C.GL_SYNC_FLUSH_COMMANDS_BIT, 1_000_000_000L);
+            GL32C.glDeleteSync(fence);
+        } else {
+            GL11.glFinish();
+        }
+        return (System.nanoTime() - t0) / UPLOADS_PER_SAMPLE;
     }
 
     private void freeGlResources() {
@@ -327,45 +337,32 @@ public class MercurizerBenchmarkScreen extends Screen {
     }
 
     private void startCpuThread() {
+        cpuScore = -1;
         cpuThread = new Thread(() -> {
-            int[] blocks   = new int[CPU_ARRAY_SIZE];
-            int[] vertices = new int[CPU_ARRAY_SIZE];
-            for (int i = 0; i < CPU_ARRAY_SIZE; i++) blocks[i] = i * 1664525 + 1013904223;
-            for (int w = 0; w < CPU_WARMUP; w++) processCpu(blocks, vertices);
-            long[] samples = new long[CPU_RUNS];
-            for (int r = 0; r < CPU_RUNS; r++) {
-                long t = System.nanoTime(); processCpu(blocks, vertices); samples[r] = System.nanoTime() - t;
-            }
-            double mean = MercurizerBenchmark.trimmedMean(MercurizerBenchmark.removeSpikesByMedian(samples));
-            cpuMOps = mean > 0 ? (CPU_ARRAY_SIZE * 1_000.0) / mean : 1.0;
-            cpuCov = MercurizerBenchmark.coefficientOfVariation(samples);
-            cpuDone = true;
+            MercurizerCpuProbe.Result probe = MercurizerCpuProbe.run();
+            cpuProbe = probe;
+            cpuCov = probe.cov;
+            cpuScore = MercurizerCpuProbe.score(probe);
         }, "mercurizer-cpu-bench");
         cpuThread.setDaemon(true);
         cpuThread.start();
     }
 
     private void startVulkanThread() {
+        cpuScore = -1;
+        String device = MercurizerVulkanProbe.gameDeviceName();
         cpuThread = new Thread(() -> {
-            double[] vkResult = MercurizerVulkanBenchmark.run();
+            double[] vkResult = MercurizerVulkanBenchmark.run(device);
             if (vkResult != null) {
                 vkLargeBw     = vkResult[0];
                 vkSmallBw     = vkResult[1];
                 vkRoundTripNs = vkResult[2];
                 vkCov         = vkResult[3];
             }
-            int[] blocks   = new int[CPU_ARRAY_SIZE];
-            int[] vertices = new int[CPU_ARRAY_SIZE];
-            for (int i = 0; i < CPU_ARRAY_SIZE; i++) blocks[i] = i * 1664525 + 1013904223;
-            for (int w = 0; w < CPU_WARMUP; w++) processCpu(blocks, vertices);
-            long[] samples = new long[CPU_RUNS];
-            for (int r = 0; r < CPU_RUNS; r++) {
-                long t = System.nanoTime(); processCpu(blocks, vertices); samples[r] = System.nanoTime() - t;
-            }
-            double mean = MercurizerBenchmark.trimmedMean(MercurizerBenchmark.removeSpikesByMedian(samples));
-            cpuMOps = mean > 0 ? (CPU_ARRAY_SIZE * 1_000.0) / mean : 1.0;
-            cpuCov  = MercurizerBenchmark.coefficientOfVariation(samples);
-            cpuDone = true;
+            MercurizerCpuProbe.Result probe = MercurizerCpuProbe.run();
+            cpuProbe = probe;
+            cpuCov = probe.cov;
+            cpuScore = MercurizerCpuProbe.score(probe);
         }, "mercurizer-vk-bench");
         cpuThread.setDaemon(true);
         cpuThread.start();
@@ -410,10 +407,16 @@ public class MercurizerBenchmarkScreen extends Screen {
         MercurizerVulkanDeviceInfo vkInfo = caps == null ? MercurizerVulkanProbe.probe() : null;
         String renderer = caps != null ? caps.renderer : (vkInfo != null ? vkInfo.deviceName : "Vulkan");
         String driver   = caps != null ? caps.version  : "Vulkan";
-        return new MercurizerBenchmarkResult(largeBw, chunkBw, cpuMOps,
+        MercurizerBenchmarkResult candidate = new MercurizerBenchmarkResult(largeBw, chunkBw, cpuScore,
                 Runtime.getRuntime().availableProcessors(),
                 renderer, driver, System.currentTimeMillis(), false,
                 roundTripNs, worstCov, lowConf, lbSize, sbSize);
+        if (cpuProbe != null) {
+            MercurizerBenchmark.setCpuProbe(candidate, cpuProbe);
+        }
+        // the GPU probe goes through the game's render device, so it runs under Vulkan too
+        MercurizerBenchmark.addProbes(candidate);
+        return candidate;
     }
 
     private void acceptResult(MercurizerBenchmarkResult r) {
@@ -421,23 +424,14 @@ public class MercurizerBenchmarkScreen extends Screen {
         MercurizerBenchmarkController.onBenchmarkComplete(r);
         resultSinceNs = System.nanoTime();
         phase = Phase.RESULT;
-        if (r.bufferUploadBandwidthMBps < 0) {
-            MERC_LOG.info("[Mercurizer] Benchmark done (attempt {})  -  CPU: {} MOps/s x {}  CoV: {}{}",
-                    attemptNumber,
-                    String.format("%.0f", r.cpuThroughputMOpsPerSec),
-                    r.availableProcessors,
-                    String.format("%.0f%%", r.benchmarkConfidenceScore * 100),
-                    r.isLowConfidence ? " [LOW CONFIDENCE]" : "");
-        } else {
-            MERC_LOG.info("[Mercurizer] Benchmark done (attempt {})  -  Chunk: {} MB/s  Region: {} MB/s  CPU: {} MOps/s x {}  CoV: {}{}",
-                    attemptNumber,
-                    String.format("%.0f", r.smallBufferUploadBandwidthMBps),
-                    String.format("%.0f", r.bufferUploadBandwidthMBps),
-                    String.format("%.0f", r.cpuThroughputMOpsPerSec),
-                    r.availableProcessors,
-                    String.format("%.0f%%", r.benchmarkConfidenceScore * 100),
-                    r.isLowConfidence ? " [LOW CONFIDENCE]" : "");
-        }
+        MERC_LOG.info("[Mercurizer] Benchmark done (attempt {})  -  Chunk: {} MB/s  Region: {} MB/s  CPU score: {} x {}  CoV: {}{}",
+                attemptNumber,
+                String.format("%.0f", r.smallBufferUploadBandwidthMBps),
+                String.format("%.0f", r.bufferUploadBandwidthMBps),
+                String.format("%.0f", r.cpuThroughputMOpsPerSec),
+                r.availableProcessors,
+                String.format("%.0f%%", r.benchmarkConfidenceScore * 100),
+                r.isLowConfidence ? " [LOW CONFIDENCE]" : "");
     }
 
     private void resetForRerun() {
@@ -460,7 +454,7 @@ public class MercurizerBenchmarkScreen extends Screen {
         frameCounter = 0;
         rampIdx      = 0;
         latencyIdx   = 0;
-        cpuDone = false; cpuMOps = 0; cpuCov = 0;
+        cpuScore = -1; cpuProbe = null; cpuCov = 0;
         vkLargeBw = -1; vkSmallBw = -1; vkRoundTripNs = 0; vkCov = 0;
         cpuThread = null;
         if (caps != null) {
@@ -518,16 +512,6 @@ public class MercurizerBenchmarkScreen extends Screen {
         return mean > 0 ? (size * 1e9) / (mean * 1024.0 * 1024.0) : 1.0;
     }
 
-    private static void processCpu(int[] blocks, int[] vertices) {
-        for (int i = 0; i < blocks.length; i++) {
-            int b     = blocks[i];
-            int state = (b >>> 4) & 0xFFF;
-            int vis   = Integer.bitCount(b & 0x3F);
-            int x = i & 0xF, y = (i >> 4) & 0xF, z = (i >> 8) & 0xF;
-            vertices[i] = (x << 20) | (y << 10) | z | (state << 1) | vis;
-            blocks[i]   = (b * 1664525 + 1013904223) & 0x7FFFFFFF;
-        }
-    }
 
     private static void fillBuf(ByteBuffer buf) {
         for (int i = 0; i < buf.capacity(); i++) buf.put((byte)(i & 0xFF));

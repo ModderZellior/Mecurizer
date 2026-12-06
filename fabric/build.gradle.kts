@@ -4,7 +4,7 @@ plugins {
 }
 
 base {
-    archivesName = "mercurizer-fabric"
+    archivesName = "mercurizer"
 }
 
 val configurationCommonModJava: Configuration = configurations.create("commonJava") {

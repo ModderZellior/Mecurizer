@@ -31,12 +31,19 @@ public final class MercurizerBenchmarkStore {
         MercurizerBenchmarkResult latest = loadLatest(gameDirectory);
         if (latest == null) return true;
         if (latest.cpuThroughputMOpsPerSec <= 0) return true;
+        // results from before the chunk building probe used a different CPU number, so they get measured again
+        if (latest.cpuSingleSectionsPerMs <= 0) return true;
+        // and before the merged shader probe, which decides where face merging pays off
+        if (latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx <= 0) return true;
         return !caps.renderer.equals(latest.rendererAtBenchmarkTime) ||
                !caps.version.equals(latest.driverVersionAtBenchmarkTime);
     }
 
     public static void saveWithHistory(MercurizerBenchmarkResult result, File gameDirectory) {
         HistoryWrapper w = loadWrapper(gameDirectory);
+        if (result.cpuSingleSectionsPerMs > 0) {
+            w.history.removeIf(old -> old.cpuSingleSectionsPerMs <= 0);
+        }
         w.history.add(0, result);
         if (w.history.size() > MAX_HISTORY) w.history = new ArrayList<>(w.history.subList(0, MAX_HISTORY));
         writeWrapper(w, gameDirectory);
@@ -110,13 +117,13 @@ public final class MercurizerBenchmarkStore {
         double weightSum = 0;
         for (int i = 0; i < n; i++) weightSum += WEIGHTS[i];
 
-        double largeBw = 0, smallBw = 0, cpuMOps = 0, roundTripNs = 0;
+        double largeBw = 0, smallBw = 0, cpuScore = 0, roundTripNs = 0;
         double largeBwWeightSum = 0, smallBwWeightSum = 0, roundTripWeightSum = 0;
 
         for (int i = 0; i < n; i++) {
             double w = WEIGHTS[i] / weightSum;
             MercurizerBenchmarkResult r = history.get(i);
-            cpuMOps += r.cpuThroughputMOpsPerSec * w;
+            cpuScore += r.cpuThroughputMOpsPerSec * w;
             if (r.bufferUploadBandwidthMBps > 0) {
                 largeBw += r.bufferUploadBandwidthMBps * WEIGHTS[i];
                 largeBwWeightSum += WEIGHTS[i];
@@ -136,12 +143,32 @@ public final class MercurizerBenchmarkStore {
         double finalRoundTrip = roundTripWeightSum > 0 ? roundTripNs / roundTripWeightSum : 0;
 
         MercurizerBenchmarkResult latest = history.get(0);
-        return new MercurizerBenchmarkResult(
+        MercurizerBenchmarkResult averaged = new MercurizerBenchmarkResult(
                 finalLargeBw, finalSmallBw,
-                cpuMOps, latest.availableProcessors,
+                cpuScore, latest.availableProcessors,
                 latest.rendererAtBenchmarkTime, latest.driverVersionAtBenchmarkTime,
                 latest.benchmarkTimestamp, latest.isRefined,
                 finalRoundTrip, latest.benchmarkConfidenceScore, latest.isLowConfidence,
                 latest.largeBufferSizeBytes, latest.smallBufferSizeBytes);
+        // the probe values depend on the window size at the time, so the newest run is the one that counts
+        for (int i = 0; i < n; i++) {
+            MercurizerBenchmarkResult r = history.get(i);
+            if (r.trianglesPerMs > 0 || r.cpuSingleSectionsPerMs > 0) {
+                copyProbes(r, averaged);
+                break;
+            }
+        }
+        return averaged;
+    }
+
+    public static void copyProbes(MercurizerBenchmarkResult from, MercurizerBenchmarkResult to) {
+        to.fillMPixelsPerMs = from.fillMPixelsPerMs;
+        to.trianglesPerMs = from.trianglesPerMs;
+        to.cpuSingleSectionsPerMs = from.cpuSingleSectionsPerMs;
+        to.cpuMultiSectionsPerMs = from.cpuMultiSectionsPerMs;
+        to.maxHeapMb = from.maxHeapMb;
+        to.benchmarkWidth = from.benchmarkWidth;
+        to.benchmarkHeight = from.benchmarkHeight;
+        to.mergeShaderNsPerMpx = from.mergeShaderNsPerMpx;
     }
 }
