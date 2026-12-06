@@ -5,9 +5,14 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.caffeinemc.mods.sodium.client.MercurizerChunkCost;
 import net.caffeinemc.mods.sodium.client.MercurizerFrameTracker;
 import net.caffeinemc.mods.sodium.client.MercurizerRuntimePolicy;
+import net.caffeinemc.mods.sodium.client.MercurizerStutterAnalyzer;
 import net.caffeinemc.mods.sodium.client.MercurizerTuning;
+import net.caffeinemc.mods.sodium.client.mesh.MercurizerMeshing;
+import net.caffeinemc.mods.sodium.client.mesh.MeshingDial;
+import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder;
+import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -27,10 +32,19 @@ public class RenderSectionManagerMixin {
     @Unique private long averageFrameDuration;
     @Unique private int effortBudget = Integer.MAX_VALUE;
     @Unique private int highEffortGranted;
+    @Unique private long updateStart;
 
     @Inject(method = "updateChunks", at = @At("HEAD"))
     private void recordFrameTime(CallbackInfo ci) {
         long now = System.nanoTime();
+        this.updateStart = now;
+        if (MercurizerMeshing.updateCamera()) {
+            MercurizerMeshing.collectRebuilds();
+        }
+        MercurizerMeshing.updateBacklog(this.builder.getBusyThreadCount(), this.builder.getTotalThreadCount(), this.builder.isBuildQueueEmpty());
+        MercurizerMeshing.collectDeferred();
+        MeshingDial.sample();
+        this.rebuildCloseFastSections();
         if (this.lastUpdateNanos != 0L) {
             this.lastFrameDuration = now - this.lastUpdateNanos;
             long average = this.averageFrameDuration == 0L
@@ -42,6 +56,11 @@ public class RenderSectionManagerMixin {
 
         MercurizerFrameTracker.record(this.lastFrameDuration);
         MercurizerTuning.checkRefinement();
+        // Sodium's own limits, for comparing against it
+        if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) {
+            this.effortBudget = Integer.MAX_VALUE;
+            return;
+        }
 
         float fraction = MercurizerTuning.getUploadFraction();
         long minBudget = MercurizerTuning.getMinUploadBudgetNs();
@@ -74,6 +93,22 @@ public class RenderSectionManagerMixin {
                 ? Integer.MAX_VALUE
                 : this.effortBudget - this.highEffortGranted;
         return Math.max(ChunkBuilder.LOW_EFFORT, Math.min(sodiumBudget, remaining));
+    }
+
+    // fast merging is only meant for far away terrain, so sections the camera came close to are built again,
+    // a few per frame so crossing into a new chunk doesn't queue hundreds at once
+    @Unique
+    private void rebuildCloseFastSections() {
+        RenderSectionManager self = (RenderSectionManager) (Object) this;
+        long pos;
+        while ((pos = MercurizerMeshing.nextRebuild()) != MercurizerMeshing.NO_SECTION) {
+            self.scheduleRebuild(SectionPos.x(pos), SectionPos.y(pos), SectionPos.z(pos), false);
+        }
+    }
+
+    @Inject(method = "updateChunks", at = @At("RETURN"))
+    private void recordUpdateTime(CallbackInfo ci) {
+        MercurizerStutterAnalyzer.addChunkTime(System.nanoTime() - this.updateStart);
     }
 
     @Inject(method = "tickVisibleRenders", at = @At("HEAD"), cancellable = true)

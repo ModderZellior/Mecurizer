@@ -10,7 +10,7 @@ object BuildConfig {
 
     val PARCHMENT_VERSION: String? = null
 
-    val MOD_VERSION: String = "1.0.1"
+    val MOD_VERSION: String = "1.0"
 
     val RELEASE_TAG: String = "mc$MINECRAFT_VERSION-$MOD_VERSION"
 
@@ -21,7 +21,7 @@ object BuildConfig {
         val isReleaseBuild = project.hasProperty("build.release")
         val buildId = System.getenv("GITHUB_RUN_NUMBER")
 
-        val base = "$SODIUM_VERSION+mc$MINECRAFT_VERSION-$MOD_VERSION"
+        val base = "$MINECRAFT_VERSION-$MOD_VERSION+$SODIUM_VERSION"
 
         return if (buildId != null) {
             "$base-build.$buildId"
