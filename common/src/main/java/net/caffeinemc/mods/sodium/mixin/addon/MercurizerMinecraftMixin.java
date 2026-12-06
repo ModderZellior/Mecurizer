@@ -1,13 +1,14 @@
 package net.caffeinemc.mods.sodium.mixin.addon;
 
-import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
-import net.caffeinemc.mods.sodium.client.MercurizerRuntimePolicy;
-import net.caffeinemc.mods.sodium.client.SodiumClientMod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.blaze3d.TracyFrameCapture;
+import net.caffeinemc.mods.sodium.client.MercurizerBottleneck;
+import net.caffeinemc.mods.sodium.client.MercurizerMobile;
+import net.caffeinemc.mods.sodium.client.MercurizerStutterAnalyzer;
+import net.caffeinemc.mods.sodium.client.MercurizerTestHooks;
+import net.caffeinemc.mods.sodium.client.MercurizerTestRecorder;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
-import org.lwjgl.opengl.GL32C;
-import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -17,39 +18,35 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public class MercurizerMinecraftMixin {
     @Unique
-    private final LongArrayFIFOQueue fences = new LongArrayFIFOQueue();
+    private long lastFrameStart = 0;
 
     @Inject(method = "runTick", at = @At("HEAD"))
     private void preRender(boolean tick, CallbackInfo ci) {
-        if (!MercurizerRuntimePolicy.preferSafeStagingPath()) {
-            return;
+        long now = System.nanoTime();
+        if (this.lastFrameStart != 0) {
+            long frameNs = now - this.lastFrameStart;
+            MercurizerStutterAnalyzer.onFrameFinished(frameNs);
+            MercurizerBottleneck.onFrameFinished(frameNs);
+            MercurizerTestRecorder.onFrameFinished(frameNs);
+            MercurizerTestHooks.onFrame(frameNs);
+            MercurizerMobile.onFrame(Minecraft.getInstance());
         }
-
-        ProfilerFiller profiler = Profiler.get();
-        profiler.push("wait_for_gpu");
-
-        while (this.fences.size() > MercurizerRuntimePolicy.getEffectiveCpuRenderAheadLimit(SodiumClientMod.options().advanced.cpuRenderAheadLimit)) {
-            var fence = this.fences.dequeueLong();
-            GL32C.glClientWaitSync(fence, GL32C.GL_SYNC_FLUSH_COMMANDS_BIT, Long.MAX_VALUE);
-            GL32C.glDeleteSync(fence);
-        }
-
-        profiler.pop();
+        this.lastFrameStart = now;
+        MercurizerStutterAnalyzer.beginFrame();
+        MercurizerBottleneck.beginFrameGpu();
     }
 
-    @Inject(method = "runTick", at = @At("RETURN"))
-    private void postRender(boolean tick, CallbackInfo ci) {
-        if (!MercurizerRuntimePolicy.preferSafeStagingPath()) {
-            return;
-        }
+    @WrapOperation(method = "renderFrame", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/systems/RenderSystem;flipFrame(Lcom/mojang/blaze3d/TracyFrameCapture;)V"))
+    private void timeSwap(TracyFrameCapture capture, Operation<Void> original) {
+        MercurizerBottleneck.endFrameGpu();
+        long start = System.nanoTime();
+        original.call(capture);
+        MercurizerBottleneck.recordSwap(System.nanoTime() - start);
+    }
 
-        var fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-
-        if (fence == 0) {
-            LoggerFactory.getLogger("Mercurizer").warn("Failed to create GL fence object, skipping frame sync");
-            return;
-        }
-
-        this.fences.enqueue(fence);
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void tickTestTools(CallbackInfo ci) {
+        MercurizerTestHooks.onTick();
     }
 }

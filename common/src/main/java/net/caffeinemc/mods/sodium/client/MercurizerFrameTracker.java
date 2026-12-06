@@ -8,7 +8,9 @@ public final class MercurizerFrameTracker {
     private static final long[] frames = new long[WINDOW];
     private static int index = 0;
     private static int count = 0;
-    private static long bestFrameNs = Long.MAX_VALUE;
+    // what a frame normally takes on this PC, following over about five seconds
+    private static final double TYPICAL_FOLLOW_NS = 5_000_000_000.0;
+    private static long typicalFrameNs = -1;
 
     private static long stableStartNs = -1;
     private static boolean refinedThisSession = false;
@@ -28,10 +30,13 @@ public final class MercurizerFrameTracker {
         index = (index + 1) % WINDOW;
         if (count < WINDOW) count++;
 
-        if (frameNs < bestFrameNs) {
-            bestFrameNs = frameNs;
+        // The fastest frame ever seen used to be the target, so one quick frame made every normal frame look
+        // slow and kept uploads at their minimum. Single hitches are capped so they don't drag the typical time up.
+        if (typicalFrameNs < 0) {
+            typicalFrameNs = frameNs;
         } else {
-            bestFrameNs = (long) (bestFrameNs * 0.9999 + frameNs * 0.0001);
+            long sample = Math.min(frameNs, typicalFrameNs * 2);
+            typicalFrameNs += (long) ((sample - typicalFrameNs) * Math.min(1.0, frameNs / TYPICAL_FOLLOW_NS));
         }
 
         if (count == WINDOW && frameNs > smoothed() * 2) {
@@ -90,14 +95,14 @@ public final class MercurizerFrameTracker {
     }
 
     private static long smoothed() {
-        if (count == 0) return bestFrameNs == Long.MAX_VALUE ? 16_666_667L : bestFrameNs;
+        if (count == 0) return target();
         long sum = 0;
         for (int i = 0; i < count; i++) sum += frames[i];
         return sum / count;
     }
 
     private static long target() {
-        return bestFrameNs == Long.MAX_VALUE ? 16_666_667L : bestFrameNs;
+        return typicalFrameNs < 0 ? 16_666_667L : typicalFrameNs;
     }
 
     public static float getDynamicUploadFraction(float base) {
