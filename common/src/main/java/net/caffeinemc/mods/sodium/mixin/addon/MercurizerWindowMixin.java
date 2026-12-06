@@ -33,7 +33,7 @@ public abstract class MercurizerWindowMixin implements NativeWindowHandle {
     }
 
     @Override
-    public long getWin32Handle() {
+    public long sodium$getWin32Handle() {
         return GLFWNativeWin32.glfwGetWin32Window(this.getWindow());
     }
 }

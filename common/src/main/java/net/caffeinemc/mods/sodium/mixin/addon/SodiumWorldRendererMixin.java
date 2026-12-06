@@ -15,7 +15,7 @@ public class SodiumWorldRendererMixin {
                     target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;<init>(Lnet/minecraft/client/multiplayer/ClientLevel;ILnet/caffeinemc/mods/sodium/client/render/chunk/translucent_sorting/SortBehavior;Lnet/caffeinemc/mods/sodium/client/gl/device/CommandList;)V"),
             index = 2)
     private SortBehavior modifySortBehavior(SortBehavior original) {
-        if (original == SortBehavior.OFF) {
+        if (original == SortBehavior.OFF || MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_SORTING)) {
             return original;
         }
         return SortBehavior.DYNAMIC_DEFER_NEARBY_ONE_FRAME;
