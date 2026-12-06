@@ -3,7 +3,12 @@ package net.caffeinemc.mods.sodium.mixin.addon;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.caffeinemc.mods.sodium.client.MercurizerBenchmarkResult;
+import net.caffeinemc.mods.sodium.client.MercurizerBottleneck;
 import net.caffeinemc.mods.sodium.client.MercurizerCapabilities;
+import net.caffeinemc.mods.sodium.client.MercurizerMobile;
+import net.caffeinemc.mods.sodium.client.MercurizerStutterAnalyzer;
+import net.caffeinemc.mods.sodium.client.mesh.MercurizerMeshing;
+import net.caffeinemc.mods.sodium.client.mesh.MergeStats;
 import net.caffeinemc.mods.sodium.client.MercurizerTuning;
 import net.caffeinemc.mods.sodium.client.gui.SodiumDebugEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
@@ -40,6 +45,8 @@ public class SodiumDebugEntryMixin {
 
         if (caps != null) {
             lines.add("GPU: " + caps.renderer);
+            String mobile = MercurizerMobile.describe();
+            if (mobile != null) lines.add("Device: " + mobile + " (phone settings)");
             if (caps.totalVramMb > 0) {
                 lines.add("VRAM: " + caps.totalVramMb + " MB");
             }
@@ -50,7 +57,7 @@ public class SodiumDebugEntryMixin {
         if (result != null) {
             lines.add(String.format("GPU upload: %.0f MB/s (large) / %.0f MB/s (small)",
                     result.bufferUploadBandwidthMBps, result.smallBufferUploadBandwidthMBps));
-            lines.add(String.format("CPU: %.0f MOps/s x %d cores",
+            lines.add(String.format("CPU score: %.0f x %d threads",
                     result.cpuThroughputMOpsPerSec, result.availableProcessors));
             lines.add("Benchmark: " + (result.isRefined ? "Refined" : "Synthetic"));
         }
@@ -66,6 +73,22 @@ public class SodiumDebugEntryMixin {
         } else {
             lines.add(String.format("Upload: %.1f%% frame / budget %.2f ms",
                     baseFraction * 100, liveBudget / 1_000_000.0));
+        }
+        double idle = MercurizerBottleneck.getGpuIdle();
+        lines.add(String.format("Limited by: %s (GPU idle %s, swap wait %.0f%%)",
+                MercurizerBottleneck.describe(), idle < 0 ? "n/a" : String.format("%.0f%%", idle * 100),
+                MercurizerBottleneck.getSwapShare() * 100));
+        if (MercurizerMeshing.isEnabled()) {
+            long[] t = MergeStats.totals();
+            lines.add(String.format("Meshing: vanilla <%d, exact <%d, fast beyond / %d faces -> %d quads",
+                    MercurizerMeshing.getVanillaRadius(), MercurizerMeshing.getExactRadius(), t[0], t[1]));
+        }
+        if (MercurizerStutterAnalyzer.isEnabled() && MercurizerStutterAnalyzer.getLastCause() != null) {
+            lines.add(String.format("Stutters: %d / last: %s, %.0f ms, %ds ago",
+                    MercurizerStutterAnalyzer.getTotal(),
+                    MercurizerStutterAnalyzer.getLastCause().label,
+                    MercurizerStutterAnalyzer.getLastStutterFrameNs() / 1_000_000.0,
+                    MercurizerStutterAnalyzer.getLastStutterAgeMs() / 1000));
         }
         if (caps != null) {
             String exts = (caps.hasDirectStateAccess ? "DSA " : "") +
