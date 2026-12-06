@@ -1,7 +1,6 @@
 package net.caffeinemc.mods.sodium.mixin.addon;
 
 import com.mojang.blaze3d.opengl.GlBackend;
-import net.caffeinemc.mods.sodium.client.MercurizerRuntimePolicy;
 import net.caffeinemc.mods.sodium.client.platform.NativeWindowHandle;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.compatibility.workarounds.Workarounds;
@@ -18,7 +17,7 @@ public abstract class MercurizerWindowMixin {
     @Inject(method = "setWindowHints", at = @At("RETURN"))
     public void setAdditionalWindowHints(CallbackInfo ci) {
         if (!PlatformRuntimeInformation.getInstance().platformHasEarlyLoadingScreen()) {
-            if (MercurizerRuntimePolicy.shouldUseNoErrorContext(SodiumClientMod.options().performance.useNoErrorGLContext)) {
+            if (SodiumClientMod.options().performance.useNoErrorGLContext) {
                 if (!Workarounds.isWorkaroundEnabled(Workarounds.Reference.NO_ERROR_CONTEXT_UNSUPPORTED)) {
                     GLFW.glfwWindowHint(GLFW.GLFW_CONTEXT_NO_ERROR, GLFW.GLFW_TRUE);
                 }

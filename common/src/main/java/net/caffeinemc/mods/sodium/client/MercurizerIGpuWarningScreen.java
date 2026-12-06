@@ -58,6 +58,8 @@ public class MercurizerIGpuWarningScreen extends Screen {
     public static boolean shouldShow(MercurizerCapabilities caps) {
         if (shownThisSession) return false;
         if (isNoDgpuFlagged()) return false;
+        // a phone has no dedicated GPU to switch to
+        if (MercurizerMobile.isMobile()) return false;
         if (caps == null) return true; // Vulkan backend — show generic warning
         return caps.isIntegratedGpu();
     }
