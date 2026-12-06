@@ -25,7 +25,8 @@ public final class MercurizerConfig {
     public static final class Values {
         public Double gpuLargeMBps;
         public Double gpuSmallMBps;
-        public Double cpuMOps;
+        // was cpuMOps before 1.3; old values used another scale, so they are left behind on purpose
+        public Double cpuScore;
         public Double roundTripMs;
         public Float uploadFractionPercent;
         public Float minUploadBudgetMs;
@@ -36,12 +37,16 @@ public final class MercurizerConfig {
         public Boolean adaptiveRefinement;
         public Integer chunkBuilderThreads;
         public Boolean safeStagingPath;
+        public Boolean stutterAnalysis;
+        public Boolean distanceMeshing;
 
         public boolean isEmpty() {
-            return gpuLargeMBps == null && gpuSmallMBps == null && cpuMOps == null && roundTripMs == null
+            return gpuLargeMBps == null && gpuSmallMBps == null && cpuScore == null && roundTripMs == null
                     && uploadFractionPercent == null && minUploadBudgetMs == null && textureAnimThresholdMs == null
                     && dynamicUploadScaling == null && antiStutter == null && vsyncConservative == null
-                    && adaptiveRefinement == null && chunkBuilderThreads == null && safeStagingPath == null;
+                    && adaptiveRefinement == null && chunkBuilderThreads == null && safeStagingPath == null
+                    && stutterAnalysis == null
+                    && distanceMeshing == null;
         }
     }
 
@@ -60,7 +65,7 @@ public final class MercurizerConfig {
 
     public static boolean hasMeasurementOverrides() {
         Values v = values;
-        return v.gpuLargeMBps != null || v.gpuSmallMBps != null || v.cpuMOps != null || v.roundTripMs != null;
+        return v.gpuLargeMBps != null || v.gpuSmallMBps != null || v.cpuScore != null || v.roundTripMs != null;
     }
 
     public static MercurizerBenchmarkResult withMeasurementOverrides(MercurizerBenchmarkResult result) {
@@ -71,7 +76,7 @@ public final class MercurizerConfig {
         return new MercurizerBenchmarkResult(
                 v.gpuLargeMBps != null ? v.gpuLargeMBps : result.bufferUploadBandwidthMBps,
                 v.gpuSmallMBps != null ? v.gpuSmallMBps : result.smallBufferUploadBandwidthMBps,
-                v.cpuMOps != null ? v.cpuMOps : result.cpuThroughputMOpsPerSec,
+                v.cpuScore != null ? v.cpuScore : result.cpuThroughputMOpsPerSec,
                 result.availableProcessors,
                 result.rendererAtBenchmarkTime,
                 result.driverVersionAtBenchmarkTime,
