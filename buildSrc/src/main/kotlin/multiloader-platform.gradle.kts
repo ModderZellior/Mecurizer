@@ -15,6 +15,7 @@ tasks {
     jar {
         duplicatesStrategy = DuplicatesStrategy.FAIL
         from(rootDir.resolve("LICENSE.md"))
+        from(rootDir.resolve("LICENSE-SODIUM.md"))
     }
 }
 
