@@ -10,12 +10,6 @@ import java.nio.ByteBuffer;
 
 import static org.lwjgl.system.MemoryUtil.*;
 
-// https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_openglinfo
-// typedef struct _D3DKMT_OPENGLINFO {
-//           WCHAR UmdOpenGlIcdFileName[MAX_PATH];
-//     [out] ULONG Version;
-//     [in]  ULONG Flags;
-// } D3DKMT_OPENGLINFO;
 public class D3DKMTOpenGLInfoStruct extends Struct<D3DKMTOpenGLInfoStruct> {
     private static final int MAX_PATH = 260;
     private static final int SIZEOF, ALIGNOF;

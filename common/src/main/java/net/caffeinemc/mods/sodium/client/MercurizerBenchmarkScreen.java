@@ -244,9 +244,6 @@ public class MercurizerBenchmarkScreen extends Screen {
         frameCounter = 0;
     }
 
-
-
-    // a few uploads behind one fence, like a frame's worth of chunk uploads, instead of a full stall after each one
     private long measureUpload(ByteBuffer buf) {
         long t0 = System.nanoTime();
         for (int i = 0; i < UPLOADS_PER_SAMPLE; i++) {
@@ -254,7 +251,6 @@ public class MercurizerBenchmarkScreen extends Screen {
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buf, GL15.GL_STREAM_DRAW);
         }
         long fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-        // some translation layers on phones hand out no fences; a time limit keeps a broken one from hanging the game
         if (fence != 0) {
             GL32C.glClientWaitSync(fence, GL32C.GL_SYNC_FLUSH_COMMANDS_BIT, 1_000_000_000L);
             GL32C.glDeleteSync(fence);
@@ -465,7 +461,6 @@ public class MercurizerBenchmarkScreen extends Screen {
         double mean = MercurizerBenchmark.trimmedMean(MercurizerBenchmark.removeSpikesByMedian(samples));
         return mean > 0 ? (size * 1e9) / (mean * 1024.0 * 1024.0) : 1.0;
     }
-
 
     private static void fillBuf(ByteBuffer buf) {
         for (int i = 0; i < buf.capacity(); i++) buf.put((byte)(i & 0xFF));

@@ -10,11 +10,6 @@ import java.nio.ByteBuffer;
 
 import static org.lwjgl.system.MemoryUtil.*;
 
-// https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_enumadapters
-// typedef struct _D3DKMT_ENUMADAPTERS {
-//  [in] ULONG              NumAdapters;
-//       D3DKMT_ADAPTERINFO Adapters[MAX_ENUM_ADAPTERS];
-//} D3DKMT_ENUMADAPTERS;
 class D3DKMTEnumAdaptersStruct extends Struct<D3DKMTEnumAdaptersStruct> {
     private static final int SIZEOF, ALIGNOF;
     private static final int MAX_ENUM_ADAPTERS = 16;

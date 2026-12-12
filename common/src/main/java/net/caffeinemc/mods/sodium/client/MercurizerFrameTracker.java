@@ -8,7 +8,6 @@ public final class MercurizerFrameTracker {
     private static final long[] frames = new long[WINDOW];
     private static int index = 0;
     private static int count = 0;
-    // what a frame normally takes on this PC, following over about five seconds
     private static final double TYPICAL_FOLLOW_NS = 5_000_000_000.0;
     private static long typicalFrameNs = -1;
 
@@ -30,8 +29,6 @@ public final class MercurizerFrameTracker {
         index = (index + 1) % WINDOW;
         if (count < WINDOW) count++;
 
-        // The fastest frame ever seen used to be the target, so one quick frame made every normal frame look
-        // slow and kept uploads at their minimum. Single hitches are capped so they don't drag the typical time up.
         if (typicalFrameNs < 0) {
             typicalFrameNs = frameNs;
         } else {

@@ -57,7 +57,7 @@ public class VersionInfo implements Closeable {
             translation = LanguageCodePage.decode(result.address() + offset);
             offset += LanguageCodePage.STRIDE;
 
-            if (translation.codePage() == 1200 /* UTF-16LE */ && translation.languageId() == 1033 /* English, United States */) {
+            if (translation.codePage() == 1200 && translation.languageId() == 1033) {
                 return translation;
             }
         }

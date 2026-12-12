@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class MercurizerConfigEntryPoint implements ConfigEntryPoint {
-
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
         var modOptions = builder.registerModOptions("mercurizer")

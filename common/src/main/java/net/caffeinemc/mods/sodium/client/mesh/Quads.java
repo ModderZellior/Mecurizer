@@ -6,10 +6,6 @@ import net.minecraft.core.Direction;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
-/**
- * The only place that reads baked quad vertices, since their layout changes between Minecraft versions.
- * Here they are still packed ints in the block vertex format: position, color, uv, light, normal.
- */
 final class Quads {
     private static final int STRIDE = 8;
 
@@ -46,7 +42,6 @@ final class Quads {
         return quad.isShade();
     }
 
-    // baked quads carry no light emission in this version
     static int emission(BakedQuad quad) {
         return 0;
     }
