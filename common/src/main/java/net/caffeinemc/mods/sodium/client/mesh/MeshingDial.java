@@ -11,28 +11,14 @@ import org.slf4j.LoggerFactory;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Decides per section whether merging its faces pays off on this GPU. Merging saves vertices, but every pixel
- * of a merged face runs the longer shader path. The startup GPU probe measures both, and the section knows how
- * many faces it saves and how far away it is, so the screen space it covers follows from the field of view.
- * Far sections cover few pixels, so merging pays off there first.
- */
 public final class MeshingDial {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
 
-    // share of a section's square on screen its visible faces fill, terrain is seen at a slant and partly hidden
     private static final double COVER = 0.5;
-    // merging only when it saves clearly more than it costs, the model is rough
     private static final double MARGIN = 1.25;
-    // what a section full of open ground saves, for where merging can start at all
     private static final double BEST_SAVED_FACES = 250;
-    // A view at render distance 16 holds around two million faces and merging saves about a quarter of them. Below
-    // 1 ns per face that's under half a millisecond per frame, too little to show next to what merging costs the
-    // CPU: an RTX 5070 at 0.2 ns gained nothing, an Intel UHD at about 11 ns gained 18%.
     private static final double MIN_NS_PER_FACE = 1.0;
 
-    // without probe numbers (no GPU timers): an RX 550 at 570k to 670k triangles/ms gained 2-4% with everything
-    // merged, a GTX 1650 at 1.2M gained nothing
     private static final double FULL_BELOW_TRIANGLES = 600_000;
     private static final double NONE_ABOVE_TRIANGLES = 1_400_000;
     private static final double MIN_USEFUL_LEVEL = 0.15;
@@ -52,13 +38,11 @@ public final class MeshingDial {
     private MeshingDial() {
     }
 
-    /** Extra GPU time per pixel of a merged face, or 0 without probe numbers. */
     private static double nsPerPixel() {
         MercurizerBenchmarkResult result = MercurizerTuning.getLastResult();
         return result != null && result.trianglesPerMs > 0 ? result.mergeShaderNsPerMpx / 1_000_000.0 : 0;
     }
 
-    /** GPU time of one face, two triangles. */
     private static double nsPerFace() {
         MercurizerBenchmarkResult result = MercurizerTuning.getLastResult();
         return result != null && result.trianglesPerMs > 0 ? 2_000_000.0 / result.trianglesPerMs : 0;
@@ -68,17 +52,12 @@ public final class MeshingDial {
         return nsPerPixel() > 0 && nsPerFace() > 0;
     }
 
-    /** Render thread, every frame: how many pixels one radian of view spans at the current window and FOV. */
     public static void updateView(Minecraft mc) {
         int height = mc.getWindow().getHeight();
         double fov = Math.toRadians(mc.options.fov().get());
         if (height > 0 && fov > 0) pixelsPerRadian = height / (2 * Math.tan(fov / 2));
     }
 
-    /**
-     * The distance in sections beyond which a section saving {@code saved} of its {@code kept} merged faces pays off.
-     * A section {@code d} sections away spans about 1/d radians.
-     */
     public static double payoffDistance(int saved, int kept, int allFaces) {
         if (saved <= 0 || kept <= 0) return Double.MAX_VALUE;
         double share = allFaces > 0 ? (double) kept / allFaces : 1;
@@ -94,10 +73,6 @@ public final class MeshingDial {
         return baseLevel() >= MIN_USEFUL_LEVEL;
     }
 
-    /**
-     * Where merging starts, in sections from the camera. With probe numbers that's where the best possible section
-     * pays off, every section beyond decides for itself.
-     */
     public static int startRadius(int distance) {
         if (hasProbe()) {
             double best = payoffDistance((int) BEST_SAVED_FACES, 1, 1);
@@ -120,7 +95,6 @@ public final class MeshingDial {
         return Math.max(0, Math.min(1, (NONE_ABOVE_TRIANGLES - result.trianglesPerMs) / (NONE_ABOVE_TRIANGLES - FULL_BELOW_TRIANGLES)));
     }
 
-    /** Builder threads, once per section that was offered for merging. */
     public static void recordSection(boolean merged, long totalNs, long mergingNs, int faceCount, int quadCount) {
         (merged ? mergedSections : plainSections).incrementAndGet();
         sectionNs.addAndGet(totalNs);
@@ -133,7 +107,6 @@ public final class MeshingDial {
         deferred.incrementAndGet();
     }
 
-    /** Render thread, every frame, for the report: how often the GPU was what held the frame back. */
     public static void sample() {
         long now = System.nanoTime();
         if (now - lastSample < 1_000_000_000L) return;

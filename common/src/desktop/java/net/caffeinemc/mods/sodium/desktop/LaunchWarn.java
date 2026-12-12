@@ -91,7 +91,6 @@ public class LaunchWarn {
     }
 
     private static void showFallbackGraphicalDialog() {
-        // Fallback for Linux, etc. users with no "default" browser
         showDialogBox(FALLBACK_MESSAGE, WINDOW_TITLE, JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, null);
     }
 
@@ -112,7 +111,6 @@ public class LaunchWarn {
             return JOptionPane.CLOSED_OPTION;
         }
 
-        // If there is not an array of option buttons:
         if (options == null) {
             if (selectedValue instanceof Integer) {
                 return (Integer) selectedValue;
@@ -121,7 +119,6 @@ public class LaunchWarn {
             return JOptionPane.CLOSED_OPTION;
         }
 
-        // If there is an array of option buttons:
         for (int counter = 0; counter < options.length; counter++) {
             String option = options[counter];
 
@@ -137,12 +134,11 @@ public class LaunchWarn {
         try {
             UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
         } catch (ReflectiveOperationException | UnsupportedLookAndFeelException ignored) {
-            // Ignored
         }
     }
 
     private static void trySetSystemFontPreferences() {
-        System.setProperty("awt.useSystemAAFontSettings", "on"); // Why is this not a default?
+        System.setProperty("awt.useSystemAAFontSettings", "on");
     }
 
     private static void log(String message) {

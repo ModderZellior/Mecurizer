@@ -27,9 +27,7 @@ public final class MercurizerBenchmarkStore {
         MercurizerBenchmarkResult latest = loadLatest(gameDirectory);
         if (latest == null) return true;
         if (latest.cpuThroughputMOpsPerSec <= 0) return true;
-        // results from before the chunk building probe used a different CPU number, so they get measured again
         if (latest.cpuSingleSectionsPerMs <= 0) return true;
-        // and before the merged shader probe, which decides where face merging pays off
         if (latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx == 0) return true;
         return !caps.renderer.equals(latest.rendererAtBenchmarkTime) ||
                !caps.version.equals(latest.driverVersionAtBenchmarkTime);
@@ -146,7 +144,6 @@ public final class MercurizerBenchmarkStore {
                 latest.benchmarkTimestamp, latest.isRefined,
                 finalRoundTrip, latest.benchmarkConfidenceScore, latest.isLowConfidence,
                 latest.largeBufferSizeBytes, latest.smallBufferSizeBytes);
-        // the probe values depend on the window size at the time, so the newest run is the one that counts
         for (int i = 0; i < n; i++) {
             MercurizerBenchmarkResult r = history.get(i);
             if (r.trianglesPerMs > 0 || r.cpuSingleSectionsPerMs > 0) {

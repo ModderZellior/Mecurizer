@@ -12,17 +12,6 @@ public enum GraphicsAdapterVendor {
     INTEL,
     UNKNOWN;
 
-    // Intel Gen 4, 5, 6    - ig4icd
-    // Intel Gen 7          - ig7icd
-    // Intel Gen 7.5        - ig75icd
-    // Intel Gen 8          - ig8icd
-    // Intel Gen 9, 9.5     - ig9icd
-    // Intel Gen 11         - ig11icd
-    // Intel Xe-LP          - ig12icd (early drivers) or igxelpicd (later drivers)
-    // Intel Xe-HP          - igxehpicd
-    // Intel Xe-HPG         - igxehpgicd
-    // Intel Xe2-LPG        - igxe2lpgicd
-    // Intel Xe2-HPG        - igxe2hpgicd
     private static final Pattern INTEL_ICD_PATTERN =
             Pattern.compile("ig(4|7|75|8|9|11|12|(xe2?(hpg?|lpg?)))icd(32|64)\\.dll", Pattern.CASE_INSENSITIVE);
 

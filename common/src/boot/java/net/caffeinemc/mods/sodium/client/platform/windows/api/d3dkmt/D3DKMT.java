@@ -26,8 +26,6 @@ public class D3DKMT {
 
     public static List<WDDMAdapterInfo> findGraphicsAdapters() {
         if (!Gdi32.isD3DKMTSupported()) {
-            // D3DKMT was introduced with Windows Vista, but it was not possible to enumerate adapters and their
-            // rendering capabilities until Windows 8.0.
             LOGGER.warn("Unable to query graphics adapters when the operating system is older than Windows 8.0.");
             return List.of();
         }
@@ -95,12 +93,10 @@ public class D3DKMT {
     }
 
     private static boolean isSupportedAdapterType(int adapterType) {
-        // Adapter does not support rendering
         if ((adapterType & 0x1) == 0) {
             return false;
         }
 
-        // Adapter uses software rendering
         if ((adapterType & 0x4) != 0) {
             return false;
         }

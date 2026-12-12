@@ -18,10 +18,10 @@ public class GraphicsAdapterProbe {
     private static final Logger LOGGER = LoggerFactory.getLogger("Sodium-GraphicsAdapterProbe");
 
     private static final Set<String> LINUX_PCI_CLASSES = Set.of(
-            "0x030000", // PCI_CLASS_DISPLAY_VGA
-            "0x030001", // PCI_CLASS_DISPLAY_XGA
-            "0x030200", // PCI_CLASS_DISPLAY_3D
-            "0x038000"  // PCI_CLASS_DISPLAY_OTHER
+            "0x030000",
+            "0x030001",
+            "0x030200",
+            "0x038000"
     );
 
     private static List<? extends GraphicsAdapterInfo> ADAPTERS = List.of();
@@ -43,14 +43,11 @@ public class GraphicsAdapterProbe {
         }
 
         if (adapters == null) {
-            // Not supported on this platform
             return;
         } else if (adapters.isEmpty()) {
-            // Tried to search for adapters, but didn't find anything
             LOGGER.warn("Could not find any graphics adapters! Probably the device is not on a bus we can probe, or " +
                     "there are no devices supporting 3D acceleration.");
         } else {
-            // Search returned some adapters
             for (var adapter : adapters) {
                 LOGGER.info("Found graphics adapter: {}", adapter);
             }
@@ -63,8 +60,6 @@ public class GraphicsAdapterProbe {
         return D3DKMT.findGraphicsAdapters();
     }
 
-    // We rely on separate detection logic for Linux because Oshi fails to find GPUs without
-    // display outputs, and we can also retrieve the driver version for NVIDIA GPUs this way.
     private static List<? extends GraphicsAdapterInfo> findAdapters$Linux() {
         var results = new ArrayList<GraphicsAdapterInfo>();
 
@@ -97,11 +92,6 @@ public class GraphicsAdapterProbe {
     }
 
     private static @Nullable String getPciDeviceName$Linux(String vendorId, String deviceId) {
-        // The Linux kernel doesn't provide a way to get the device name, so we need to use lspci,
-        // since it comes with a list of known device names mapped to device IDs.
-        // See `man lspci` for more information
-
-        // [<vendor>]:[<device>][:<class>[:<prog-if>]]
         var deviceFilter = vendorId.substring(2) + ":" + deviceId.substring(2);
 
         try {

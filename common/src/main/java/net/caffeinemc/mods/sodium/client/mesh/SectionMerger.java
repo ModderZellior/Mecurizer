@@ -14,20 +14,12 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * The Sodium path. Sodium renders every block itself; while it renders a plain cube, the quads it pushes
- * are offered here first. Evenly lit faces are kept back and merged at the end of the section, the rest go
- * through untouched. Sodium's vertex format has no spare normal, so the shader info rides in unused
- * material bits instead (see MergeShaderPatch). One instance per chunk builder thread.
- */
 public final class SectionMerger {
     private static final ThreadLocal<SectionMerger> INSTANCE = ThreadLocal.withInitial(SectionMerger::new);
 
-    // Sodium uses the low three material bits, the shader reads ours from bit 3 up
     private static final int MATERIAL_SHIFT = 3;
 
     private final FaceMerger merger = new FaceMerger();
-    // in fast sections the exact result is built alongside, only to see whether fast changed anything at all
     private final FaceMerger exactMerger = new FaceMerger();
     private boolean fastDiffers;
     private long fastHash, exactHash;
@@ -35,7 +27,6 @@ public final class SectionMerger {
     private final float[] xs = new float[4], ys = new float[4], zs = new float[4], us = new float[4], vs = new float[4];
     private final int[] order = new int[4], colors = new int[4], lights = new int[4], shades = new int[4];
 
-    // sections that were last built with fast merging, so they can be rebuilt exactly once the camera gets close
     private static final Set<Long> FAST_SECTIONS = ConcurrentHashMap.newKeySet();
 
     private boolean active;
@@ -47,7 +38,6 @@ public final class SectionMerger {
     private long startNs;
     private int distance;
 
-    // the faces kept back for merging, as Sodium handed them over, in case merging this section doesn't pay
     private int kept;
     private float[] keptFloats = new float[256 * 4 * 6];
     private int[] keptInts = new int[256 * 4 * 2];
@@ -92,9 +82,6 @@ public final class SectionMerger {
         }
     }
 
-    /**
-     * @param local block position inside the section
-     */
     public void startBlock(BlockState state, BlockPos local) {
         model = active ? CubeModels.get(state) : null;
         if (model == null)
@@ -109,9 +96,6 @@ public final class SectionMerger {
         model = null;
     }
 
-    /**
-     * @return true if the quad was kept for merging, false if Sodium should write it as usual
-     */
     public boolean offer(ChunkMeshBufferBuilder target, ChunkVertexEncoder.Vertex[] vertices, int material) {
         if (model == null)
             return false;
@@ -127,7 +111,6 @@ public final class SectionMerger {
         int face = FaceCheck.faceOf(xs, ys, zs, bx, by, bz);
         int size = face >= 0 ? sizeCode(face) : -1;
         BakedQuad shape = face >= 0 ? model.faces()[face][0] : null;
-        // blending shade across see-through blocks lights up the faces inside them, so cutout always merges exactly
         boolean fast = fastMode && model.solid();
         int step = 1;
         if (size < 0 || !model.mergeable()[face] || !(fast || flat(vertices, step)) || !FaceCheck.matchesModel(us, vs, model, face)
@@ -150,7 +133,6 @@ public final class SectionMerger {
         keep(target, vertices, material);
         if (fastMode) {
             if (fast && !flat(vertices, 1)) {
-                // exact merging would have left this unevenly lit face alone
                 fastDiffers = true;
             } else {
                 Appearance exactLook = fast ? look(1, target, Quads.sprite(shape), face, model.transform()[face], model.log2W()[face], model.log2H()[face],
@@ -162,7 +144,6 @@ public final class SectionMerger {
         return true;
     }
 
-    // the last look per merger and side, handed out again while the next face looks the same
     private final Appearance[] recent = new Appearance[12];
 
     private Appearance look(int merger, Object target, TextureAtlasSprite sprite, int face, int transform, int log2W, int log2H,
@@ -187,7 +168,6 @@ public final class SectionMerger {
         long meshStart = System.nanoTime();
         boolean merging = kept == 0 || pays(merger.count());
         int merged = merging ? merger.mesh(this::write) : writeKept();
-        // a fast section that came out exactly like exact merging would never need rebuilding up close
         if (!merging) {
             FAST_SECTIONS.remove(section);
         } else if (fastMode && !fastDiffers && FAST_SECTIONS.contains(section)) {
@@ -209,8 +189,6 @@ public final class SectionMerger {
         merger.reset();
     }
 
-    // Whether the vertices merging saves are worth more GPU time than the merged pixels cost at this distance.
-    // Also leaves a note where that changes, so the section gets built again once the camera crosses it.
     private boolean pays(int mergedQuads) {
         if (MercurizerMobile.isMobile() || !MeshingDial.hasProbe() || MercurizerMeshing.isMergeAll()) return true;
         double payoff = MeshingDial.payoffDistance(kept - mergedQuads, kept, faces);
@@ -245,7 +223,6 @@ public final class SectionMerger {
         kept++;
     }
 
-    // hands the kept faces to Sodium unchanged, exactly what it would have written itself
     private int writeKept() {
         for (int q = 0; q < kept; q++) {
             for (int i = 0; i < 4; i++) {
@@ -272,7 +249,6 @@ public final class SectionMerger {
         TextureAtlasSprite sprite = look.sprite();
         float cu = (sprite.getU0() + sprite.getU1()) * 0.5f;
         float cv = (sprite.getV0() + sprite.getV1()) * 0.5f;
-        // set field by field, Sodium 0.6 has no helper for it
         for (int i = 0; i < 4; i++) {
             ChunkVertexEncoder.Vertex v = quad[i];
             v.x = corners[i * 3];
@@ -287,7 +263,6 @@ public final class SectionMerger {
         ((ChunkMeshBufferBuilder) look.target()).push(quad, look.material());
     }
 
-    // summed per quad, so the order the quads come out in doesn't matter
     private static long quadHash(Appearance look, float[] corners, int[] colors, int[] lights, int[] shades) {
         long h = look.face();
         for (float c : corners) h = h * 31 + Float.floatToIntBits(c);
@@ -300,7 +275,6 @@ public final class SectionMerger {
         return h ^ (h >>> 29);
     }
 
-    // the shader knows 16, 32 and 64 pixel square sprites; anything else stays one block per quad
     private int sizeCode(int face) {
         int w = model.log2W()[face], h = model.log2H()[face];
         return w == h && w >= 4 && w <= 6 ? w - 4 : -1;

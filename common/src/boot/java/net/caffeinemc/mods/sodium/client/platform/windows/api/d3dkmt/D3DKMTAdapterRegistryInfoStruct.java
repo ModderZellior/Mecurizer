@@ -8,13 +8,6 @@ import java.nio.ByteBuffer;
 
 import static org.lwjgl.system.MemoryUtil.*;
 
-// https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_adapterregistryinfo
-// typedef struct _D3DKMT_ADAPTERREGISTRYINFO {
-//         WCHAR AdapterString[MAX_PATH];
-//         WCHAR BiosString[MAX_PATH];
-//         WCHAR DacType[MAX_PATH];
-//         WCHAR ChipType[MAX_PATH];
-// } D3DKMT_ADAPTERREGISTRYINFO;
 class D3DKMTAdapterRegistryInfoStruct extends Struct<D3DKMTAdapterRegistryInfoStruct> {
     private static final int MAX_PATH = 260;
     private static final int SIZEOF, ALIGNOF;

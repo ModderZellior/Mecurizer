@@ -19,7 +19,6 @@ import java.util.List;
 
 @Mixin(DebugScreenOverlay.class)
 public class MercurizerDebugScreenOverlayMixin {
-
     @Inject(method = "getSystemInformation", at = @At("RETURN"))
     private void addMercurizerDebugInfo(CallbackInfoReturnable<List<String>> cir) {
         List<String> lines = cir.getReturnValue();

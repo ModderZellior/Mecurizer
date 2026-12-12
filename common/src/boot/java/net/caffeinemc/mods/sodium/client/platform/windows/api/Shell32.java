@@ -32,17 +32,17 @@ public class Shell32 {
                     lpFile,
                     NULL,
                     NULL,
-                    0x1 /* SW_NORMAL */);
+                    0x1);
         }
     }
 
     public static long nShellExecuteW(
-            /* HWND */      long hwnd,
-            /* LPCWSTR */   long lpOperation,
-            /* LPCWSTR */   long lpFile,
-            /* LPCWSTR */   long lpParameters,
-            /* LPCWSTR */   long lpDirectory,
-            /* INT */       int nShowCmd
+            long hwnd,
+            long lpOperation,
+            long lpFile,
+            long lpParameters,
+            long lpDirectory,
+            int nShowCmd
     ) {
         return JNI.invokePPPPPP(hwnd, lpOperation, lpFile, lpParameters, lpDirectory, nShowCmd, checkPfn(PFN_ShellExecuteW));
     }

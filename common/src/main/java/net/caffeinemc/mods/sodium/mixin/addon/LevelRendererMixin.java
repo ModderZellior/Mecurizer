@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
-    // runs after resource reloads and graphics changes, the only times baked models can change
     @Inject(method = "allChanged", at = @At("HEAD"))
     private void resetMergeCaches(CallbackInfo ci) {
         CubeModels.clear();
@@ -29,7 +28,6 @@ public class LevelRendererMixin {
             method = "renderLevel",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/lighting/LevelLightEngine;runLightUpdates()I"))
-    // timed so the stutter analysis can tell light spikes apart
     private int timeLightUpdates(LevelLightEngine engine, Operation<Integer> original) {
         long start = System.nanoTime();
         int result = original.call(engine);
