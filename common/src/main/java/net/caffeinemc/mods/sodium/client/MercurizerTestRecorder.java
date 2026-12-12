@@ -15,10 +15,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 
-/**
- * Writes what the game is doing to mercurizer/test-report.txt every few seconds, so testers on other hardware
- * can send one file instead of a pile of screenshots.
- */
 public final class MercurizerTestRecorder {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
     private static final long INTERVAL_NS = 5_000_000_000L;

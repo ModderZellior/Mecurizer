@@ -17,9 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * The only place that asks Minecraft for block models, since that API changes between versions.
- */
 final class Models {
     enum Layer { SOLID, CUTOUT, OTHER }
 
@@ -36,7 +33,6 @@ final class Models {
         return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(namespace, path));
     }
 
-    // the layer lives on each quad now, so a block counts as solid only when every face of it is
     static Layer layer(BlockState state) {
         Sample part = sample(state, 0);
         if (part == null)
@@ -55,13 +51,8 @@ final class Models {
         return result != null ? result : Layer.OTHER;
     }
 
-    /**
-     * The quads of one random variant of the model, null when the model is made of several parts.
-     * Direction null means the quads that are never culled.
-     */
     static Sample sample(BlockState state, int sample) {
         List<BlockStateModelPart> parts = new ArrayList<>();
-        // the seed has to come from a real position: java.util.Random gives almost the same first value for small seeds
         Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state)
                 .collectParts(RandomSource.create(state.getSeed(new BlockPos(sample * 37, 64, sample * 101))), parts);
         return parts.size() == 1 ? parts.getFirst()::getQuads : null;

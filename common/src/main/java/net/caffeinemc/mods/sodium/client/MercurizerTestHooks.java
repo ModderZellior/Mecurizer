@@ -5,10 +5,6 @@ import net.minecraft.client.gui.screens.Screen;
 
 import java.util.function.Consumer;
 
-/**
- * The automatic test and the version comparison only ship in test builds. Release builds leave
- * {@code MercurizerTestTools} out, then every call here does nothing and their buttons don't show up.
- */
 public final class MercurizerTestHooks {
     interface Tools {
         void onFrame(long frameNs);

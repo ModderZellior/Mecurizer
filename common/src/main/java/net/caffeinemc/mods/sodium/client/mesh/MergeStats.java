@@ -3,9 +3,6 @@ package net.caffeinemc.mods.sodium.client.mesh;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Face and quad counts of every section that was merged, for the F3 line.
- */
 public final class MergeStats {
     private static final Map<Long, long[]> SECTIONS = new ConcurrentHashMap<>();
 
@@ -15,9 +12,6 @@ public final class MergeStats {
     private MergeStats() {
     }
 
-    /**
-     * @param vertexBytes size of one vertex in the renderer's format, to turn quad counts into memory
-     */
     public static void record(long section, int faces, int quads, int vertexBytes) {
         SECTIONS.put(section, new long[]{faces, quads, vertexBytes});
     }
@@ -30,9 +24,6 @@ public final class MergeStats {
         SECTIONS.clear();
     }
 
-    /**
-     * @return faces, quads, vertex bytes without merging, vertex bytes with merging
-     */
     public static long[] totals() {
         long now = System.currentTimeMillis();
         if (now - summedAt > 1000) {

@@ -13,17 +13,12 @@ import org.slf4j.LoggerFactory;
 import java.nio.FloatBuffer;
 import java.util.Arrays;
 
-/**
- * Draws into an offscreen framebuffer and times it with GPU timer queries, so nothing shows on screen and
- * the CPU never waits on glFinish while a sample is taken.
- */
 public final class MercurizerGpuProbe {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
 
     private static final int FILL_LAYERS = 24;
     private static final int TRIANGLES = 1_000_000;
     private static final int RUNS = 9;
-    // several times what the fastest desktop cards reach; anything above means the draws were skipped
     private static final double MAX_FILL_MPIXELS_PER_MS = 2000;
 
     private static final String VERTEX = """
@@ -40,7 +35,6 @@ public final class MercurizerGpuProbe {
             }
             """;
 
-    // a few texture-like operations per pixel, roughly what a terrain fragment costs
     private static final String FRAGMENT = """
             #version 330 core
             out vec4 fragColor;
@@ -51,9 +45,6 @@ public final class MercurizerGpuProbe {
             }
             """;
 
-    // A stand-in for a terrain pixel against the same pixel through the merged path the shader patch adds, which
-    // works out the face from screen derivatives and wraps the texture per block before the same lookup. Drawn over
-    // the whole screen, the difference is what a merged face costs per pixel on top of a normal one.
     private static final String TERRAIN = """
             #version 330 core
             out vec4 fragColor;
@@ -88,7 +79,6 @@ public final class MercurizerGpuProbe {
     public static final class Result {
         public double fillMPixelsPerMs;
         public double trianglesPerMs;
-        // extra GPU time of the merged path per million pixels, 0 when it couldn't be measured
         public double mergeShaderNsPerMpx;
         public double cov;
         public boolean supported;
@@ -130,7 +120,6 @@ public final class MercurizerGpuProbe {
             GL11.glDisable(GL11.GL_DEPTH_TEST);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glDisable(GL11.GL_BLEND);
-            // the game may leave a scissor box or masks set, which would clip the fill layers away
             GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
             GL11.glColorMask(true, true, true, true);
@@ -145,7 +134,6 @@ public final class MercurizerGpuProbe {
                 boolean warmup = run < 0;
                 if (!warmup) GL15.glBeginQuery(GL33.GL_TIME_ELAPSED, queries[run * 2]);
                 GL20.glUniform1i(fullscreen, 1);
-                // blending each layer over the last keeps the driver from skipping hidden ones
                 GL11.glEnable(GL11.GL_BLEND);
                 for (int i = 0; i < FILL_LAYERS; i++) GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
                 GL11.glDisable(GL11.GL_BLEND);
@@ -172,7 +160,6 @@ public final class MercurizerGpuProbe {
             result.trianglesPerMs = triMs > 0 ? TRIANGLES / triMs : 0;
             result.cov = Math.max(MercurizerBenchmark.coefficientOfVariation(fillNs), MercurizerBenchmark.coefficientOfVariation(triNs));
             result.supported = result.trianglesPerMs > 0;
-            // phones keep their own merging rule, so their drivers aren't asked to compile another shader
             if (result.supported && !MercurizerMobile.isMobile()) result.mergeShaderNsPerMpx = measureMergedPath(width, height);
         } catch (RuntimeException e) {
             LOGGER.warn("[Mercurizer] GPU probe failed, skipping it: {}", e.getMessage());
@@ -216,7 +203,6 @@ public final class MercurizerGpuProbe {
                 mergedNs[run] = GL33.glGetQueryObjectui64(queries[run * 2 + 1], GL15.GL_QUERY_RESULT);
             }
             double mpx = (double) width * height * FILL_LAYERS / 1_000_000.0;
-            // a GPU where the merged path costs nothing measurable still gets a small number, 0 means unmeasured
             return Math.max(1.0, (median(mergedNs) - median(plainNs)) / mpx);
         } catch (RuntimeException e) {
             LOGGER.warn("[Mercurizer] Merged shader probe failed, skipping it: {}", e.getMessage());
@@ -228,7 +214,6 @@ public final class MercurizerGpuProbe {
         }
     }
 
-    // small triangles spread over the screen, a bit like far away terrain
     private static int buildTriangles() {
         FloatBuffer data = MemoryUtil.memAllocFloat(TRIANGLES * 9);
         try {

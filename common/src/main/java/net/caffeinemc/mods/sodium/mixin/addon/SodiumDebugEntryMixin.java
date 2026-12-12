@@ -18,7 +18,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(SodiumDebugEntry.class)
 public class SodiumDebugEntryMixin {
-
     @WrapOperation(
             method = "display",
             at = @At(value = "INVOKE",
