@@ -85,12 +85,12 @@ public class MercurizerBenchmarkScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         graphics.fill(0, 0, this.width, this.height, 0xFF101010);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         graphics.fill(0, 0, this.width, this.height, 0xFF101010);
 
         long now = System.nanoTime();

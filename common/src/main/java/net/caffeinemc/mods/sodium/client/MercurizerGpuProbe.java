@@ -1,5 +1,7 @@
 package net.caffeinemc.mods.sodium.client;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
@@ -11,11 +13,10 @@ import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -133,7 +134,7 @@ public final class MercurizerGpuProbe {
             .withLocation(Identifier.fromNamespaceAndPath("mercurizer", "pipeline/probe_fill"))
             .withVertexShader(FILL_VERTEX)
             .withFragmentShader(FRAGMENT)
-            .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+            .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_ALL))
             .withCull(false)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
@@ -142,7 +143,7 @@ public final class MercurizerGpuProbe {
             .withLocation(Identifier.fromNamespaceAndPath("mercurizer", "pipeline/probe_grid"))
             .withVertexShader(GRID_VERTEX)
             .withFragmentShader(FRAGMENT)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
             .withCull(false)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
@@ -160,7 +161,7 @@ public final class MercurizerGpuProbe {
                 .withLocation(Identifier.fromNamespaceAndPath("mercurizer", "pipeline/" + name))
                 .withVertexShader(FILL_VERTEX)
                 .withFragmentShader(fragment)
-                .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL))
+                .withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT), ColorTargetState.WRITE_ALL))
                 .withCull(false)
                 .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
                 .build();
@@ -184,11 +185,11 @@ public final class MercurizerGpuProbe {
         GpuQueryPool queries = null;
         try {
             GpuDevice device = RenderSystem.getDevice();
-            compiledFill = compile(device, FILL, compiledFill);
-            compiledGrid = compile(device, GRID, compiledGrid);
+            compiledFill = compile(FILL, compiledFill);
+            compiledGrid = compile(GRID, compiledGrid);
             try {
-                compiledTerrain = compile(device, TERRAIN, compiledTerrain);
-                compiledMerged = compile(device, MERGED, compiledMerged);
+                compiledTerrain = compile(TERRAIN, compiledTerrain);
+                compiledMerged = compile(MERGED, compiledMerged);
             } catch (RuntimeException e) {
                 // the other two tests still count without it
                 LOGGER.warn("[Mercurizer] Merged shader probe didn't compile, skipping it: {}", e.getMessage());
@@ -280,13 +281,13 @@ public final class MercurizerGpuProbe {
     }
 
     // compiled once and kept, unless the device closed it on a resource reload
-    private static CompiledRenderPipeline compile(GpuDevice device, RenderPipeline pipeline, CompiledRenderPipeline previous) {
+    private static CompiledRenderPipeline compile(RenderPipeline pipeline, CompiledRenderPipeline previous) {
         if (previous != null && !previous.isClosed()) return previous;
-        return device.compilePipeline(pipeline, new Source(), Runnable::run).join().finishCompile();
+        return RenderSystem.getPipelineBuilder().compilePipeline(pipeline, RenderPassLayouts.COLOR_ONLY.subpass(0), new Source()).finishCompile();
     }
 
     private static void draw(CommandEncoder encoder, GpuTextureView view, CompiledRenderPipeline pipeline, int vertices) {
-        try (RenderPass pass = encoder.createRenderPass(() -> "Mercurizer GPU probe", view, Optional.empty())) {
+        try (RenderPass pass = encoder.createRenderPass(() -> "Mercurizer GPU probe", RenderPassLayouts.COLOR_ONLY, view, Optional.empty())) {
             pass.setPipeline(pipeline);
             pass.draw(vertices, 1, 0, 0);
         }
