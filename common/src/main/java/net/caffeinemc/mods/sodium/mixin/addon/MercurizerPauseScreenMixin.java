@@ -26,12 +26,14 @@ public abstract class MercurizerPauseScreenMixin extends Screen {
                 .size(20, 20)
                 .build();
 
-        // Find the Options row (98×20 buttons) and place beside it
+        // PauseScreen uses narrow (98px) paired buttons for Options/Open to LAN.
+        // Find the bottom-most row of narrow buttons — that is always the Options row
+        // regardless of what other mods (e.g. ModMenu) inject above it.
         java.util.OptionalInt optionsRowY = this.children().stream()
                 .filter(c -> c instanceof AbstractWidget w && w.getWidth() == 98 && w.getHeight() == 20)
                 .mapToInt(c -> ((AbstractWidget) c).getY())
                 .max();
-        int btnY  = optionsRowY.orElse(this.height / 4 + 78);
+        int btnY = optionsRowY.orElse(this.height / 4 + 78);
         int leftX = this.children().stream()
                 .filter(c -> c instanceof AbstractWidget w && w.getWidth() == 98 && w.getHeight() == 20 && w.getY() == btnY)
                 .mapToInt(c -> ((AbstractWidget) c).getX())

@@ -42,7 +42,8 @@ public class MercurizerBenchmarkScreen extends Screen {
 
     private final Screen parent;
     private Phase phase = Phase.LINGER;
-    private long lingerStartNs = -1;
+    private long phaseStartNs = -1;
+    private int frameCounter = 0;
 
     private int[] sizeSet;
     private int sizeIndex;
@@ -53,7 +54,6 @@ public class MercurizerBenchmarkScreen extends Screen {
     private double[] covResults;
 
     private final List<Long> currentSamples = new ArrayList<>();
-    private int frameCounter;
 
     private final float[] rampBw = new float[RAMP_SAMPLES];
     private int rampIdx;
@@ -85,33 +85,34 @@ public class MercurizerBenchmarkScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        if (parent != null) parent.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.fill(0, 0, this.width, this.height, 0xB0000000);
-
         long now = System.nanoTime();
+        if (phaseStartNs < 0) phaseStartNs = now;
+
+        if (parent != null) parent.extractRenderState(graphics, -999, -999, delta);
+        graphics.fill(0, 0, this.width, this.height, 0xBB000000);
 
         switch (phase) {
-            case LINGER -> {
-                if (lingerStartNs < 0) lingerStartNs = now;
+            case LINGER: {
                 int startRun = MercurizerBenchmarkController.startupRunNumber;
                 String lingerSub = startRun >= 2
                         ? String.format("Running again to improve accuracy (run %d of 3)", startRun)
                         : "";
                 draw(graphics, "Mercurizer  -  preparing benchmark...", lingerSub, 0f);
-                if (now - lingerStartNs >= LINGER_NS) phase = Phase.INIT;
+                if (now - phaseStartNs >= LINGER_NS) advance(Phase.INIT);
+                break;
             }
-            case INIT -> {
-                MercurizerCapabilities caps = MercurizerCapabilities.probeAndCache();
+            case INIT: {
+                MercurizerCapabilities caps = MercurizerCapabilities.getCached();
+                if (caps == null) caps = MercurizerCapabilities.probeAndCache();
                 if (caps == null) {
                     startCpuThread();
-                    phase = Phase.CPU_WAIT;
+                    advance(Phase.CPU_WAIT);
                     break;
                 }
                 savedBinding = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
                 int largeSize = detectLargeBufferSize();
                 cachedLargeBufferSize = largeSize;
                 buildSizeSet(caps, largeSize);
-
                 allVbos = new int[sizeSet.length];
                 allBufs = new ByteBuffer[sizeSet.length];
                 for (int i = 0; i < sizeSet.length; i++) {
@@ -121,13 +122,13 @@ public class MercurizerBenchmarkScreen extends Screen {
                 }
                 bwResults  = new double[sizeSet.length];
                 covResults = new double[sizeSet.length];
-                sizeIndex  = 0;
+                sizeIndex  = 0; rampIdx = 0;
                 startCpuThread();
-                phase = Phase.RAMP_UP;
-                frameCounter = 0; rampIdx = 0;
+                advance(Phase.RAMP_UP);
                 draw(graphics, "Mercurizer  -  warming up GPU...", "Phase 1 of " + (sizeSet.length + 2), 0.05f);
+                break;
             }
-            case RAMP_UP -> {
+            case RAMP_UP: {
                 int lastIdx = allVbos.length - 1;
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, allVbos[lastIdx]);
                 allBufs[lastIdx].rewind();
@@ -145,30 +146,30 @@ public class MercurizerBenchmarkScreen extends Screen {
                 boolean plateaued = rampIdx >= RAMP_SAMPLES && isPlateaued();
                 boolean timedOut  = rampIdx >= RAMP_SAMPLES * 3;
                 if (plateaued || timedOut) {
-                    phase = Phase.WARMUP_SIZE;
-                    frameCounter = 0;
+                    sizeIndex = 0;
                     currentSamples.clear();
+                    advance(Phase.WARMUP_SIZE);
                 }
+                break;
             }
-            case WARMUP_SIZE -> {
+            case WARMUP_SIZE: {
                 int si = sizeIndex;
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, allVbos[si]);
                 allBufs[si].rewind();
                 GL15.glBufferData(GL15.GL_ARRAY_BUFFER, allBufs[si], GL15.GL_STREAM_DRAW);
                 GL11.glFinish();
                 frameCounter++;
-                int phaseNum = 2 + si;
-                int totalPhases = sizeSet.length + 2;
+                int phaseNum = 2 + si, totalPhases = sizeSet.length + 2;
                 draw(graphics, String.format("Mercurizer  -  warming up %s...", sizeLabel(sizeSet[si])),
                         "Phase " + phaseNum + " of " + totalPhases,
                         sizeProgress(si, frameCounter / (float)WARMUP_FRAMES));
                 if (frameCounter >= WARMUP_FRAMES) {
-                    phase = Phase.MEASURE_SIZE;
-                    frameCounter = 0;
                     currentSamples.clear();
+                    advance(Phase.MEASURE_SIZE);
                 }
+                break;
             }
-            case MEASURE_SIZE -> {
+            case MEASURE_SIZE: {
                 int si = sizeIndex;
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, allVbos[si]);
                 allBufs[si].rewind();
@@ -176,9 +177,8 @@ public class MercurizerBenchmarkScreen extends Screen {
                 currentSamples.add(ns);
                 frameCounter++;
                 double cov = currentCov();
-                boolean enoughSamples = currentSamples.size() >= MIN_SAMPLES;
-                boolean covOk   = enoughSamples && cov <= TARGET_COV;
-                boolean maxHit  = currentSamples.size() >= MAX_SAMPLES;
+                boolean covOk  = currentSamples.size() >= MIN_SAMPLES && cov <= TARGET_COV;
+                boolean maxHit = currentSamples.size() >= MAX_SAMPLES;
                 draw(graphics,
                         String.format("Mercurizer  -  measuring %s...", sizeLabel(sizeSet[si])),
                         String.format("%s: %d samples, CoV %.0f%%%s",
@@ -190,17 +190,16 @@ public class MercurizerBenchmarkScreen extends Screen {
                     covResults[si] = MercurizerBenchmark.coefficientOfVariation(arr);
                     sizeIndex++;
                     if (sizeIndex < sizeSet.length) {
-                        phase = Phase.WARMUP_SIZE;
-                        frameCounter = 0;
                         currentSamples.clear();
+                        advance(Phase.WARMUP_SIZE);
                     } else {
-                        phase = Phase.MEASURE_LATENCY;
-                        frameCounter = 0;
                         latencyIdx = 0;
+                        advance(Phase.MEASURE_LATENCY);
                     }
                 }
+                break;
             }
-            case MEASURE_LATENCY -> {
+            case MEASURE_LATENCY: {
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, allVbos[0]);
                 allBufs[0].rewind();
                 latencySamples[latencyIdx++] = measureUpload(allBufs[0]);
@@ -209,18 +208,18 @@ public class MercurizerBenchmarkScreen extends Screen {
                 draw(graphics, "Mercurizer  -  measuring latency...",
                         "Phase " + totalPhases + " of " + totalPhases,
                         0.85f + 0.05f * (frameCounter / (float)LATENCY_RUNS));
-                if (latencyIdx >= LATENCY_RUNS) {
-                    freeGlResources();
-                }
+                if (latencyIdx >= LATENCY_RUNS) freeGlResources();
+                break;
             }
-            case CPU_WAIT -> {
+            case CPU_WAIT: {
                 String cpuSub = attemptNumber > 1
                         ? String.format("High variance  -  re-running (attempt %d of 3)...", attemptNumber)
                         : "Waiting for CPU benchmark...";
                 draw(graphics, "Mercurizer  -  waiting for CPU benchmark...", cpuSub, 0.90f);
                 if (cpuScore >= 0) handleBenchmarkDone();
+                break;
             }
-            case RESULT -> {
+            case RESULT: {
                 if (result == null) { Minecraft.getInstance().setScreen(parent); break; }
                 String line1 = result.bufferUploadBandwidthMBps < 0
                         ? String.format("Done.  CPU score: %.0f x %d threads",
@@ -229,13 +228,20 @@ public class MercurizerBenchmarkScreen extends Screen {
                                 result.smallBufferUploadBandwidthMBps, result.bufferUploadBandwidthMBps,
                                 result.cpuThroughputMOpsPerSec, result.availableProcessors);
                 String line2 = String.format("Upload: %.1f%%  |  Min budget: %.3f ms%s",
-                        MercurizerFrameTracker.getUploadFraction() * 100,
-                        MercurizerFrameTracker.getUploadBudgetNs() / 1_000_000.0,
+                        MercurizerTuning.getUploadFraction() * 100,
+                        MercurizerTuning.getMinUploadBudgetNs() / 1_000_000.0,
                         result.isLowConfidence ? "  [LOW CONFIDENCE]" : "");
                 draw(graphics, line1, line2, 1f);
                 if (now - resultSinceNs >= RESULT_NS) Minecraft.getInstance().setScreen(parent);
+                break;
             }
         }
+    }
+
+    private void advance(Phase next) {
+        phase = next;
+        phaseStartNs = System.nanoTime();
+        frameCounter = 0;
     }
 
 
@@ -268,7 +274,7 @@ public class MercurizerBenchmarkScreen extends Screen {
             allVbos = null;
         }
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, savedBinding);
-        phase = Phase.CPU_WAIT;
+        advance(Phase.CPU_WAIT);
     }
 
     private void buildSizeSet(MercurizerCapabilities caps, int largeSize) {
@@ -379,7 +385,11 @@ public class MercurizerBenchmarkScreen extends Screen {
 
     private void acceptResult(MercurizerBenchmarkResult r) {
         result = r;
-        MercurizerBenchmarkController.onBenchmarkComplete(r);
+        MercurizerBenchmarkStore.saveWithHistory(r, Minecraft.getInstance().gameDirectory);
+        MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(Minecraft.getInstance().gameDirectory);
+        MercurizerTuning.apply(weighted != null ? weighted : r);
+        MercurizerTuning.setLatestRaw(r);
+        MercurizerBenchmarkController.markDone();
         resultSinceNs = System.nanoTime();
         phase = Phase.RESULT;
         MERC_LOG.info("[Mercurizer] Benchmark done (attempt {})  -  Chunk: {} MB/s  Region: {} MB/s  CPU score: {} x {}  CoV: {}{}",
@@ -407,17 +417,10 @@ public class MercurizerBenchmarkScreen extends Screen {
         }
         sizeIndex = 0;
         currentSamples.clear();
-        frameCounter = 0;
-        rampIdx      = 0;
-        latencyIdx   = 0;
-        cpuScore = -1; cpuProbe = null; cpuCov = 0;
-        cpuThread = null;
+        rampIdx = 0; latencyIdx = 0;
         startCpuThread();
-        phase = caps != null ? Phase.RAMP_UP : Phase.CPU_WAIT;
+        advance(caps != null ? Phase.RAMP_UP : Phase.CPU_WAIT);
     }
-
-    @Override
-    public void onClose() { /* block ESC  -  benchmark must finish */ }
 
     @Override
     public boolean shouldCloseOnEsc() { return false; }

@@ -24,7 +24,10 @@ public class MercurizerInfoScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                 Component.literal("Re-run Benchmark"),
-                btn -> Minecraft.getInstance().setScreen(new MercurizerBenchmarkScreen(this.returnScreen)))
+                btn -> {
+                    MercurizerBenchmarkController.resetForRebenchmark();
+                    Minecraft.getInstance().setScreen(new MercurizerBenchmarkScreen(this.returnScreen));
+                })
                 .bounds(centerX - 155, bottomY, 100, 20)
                 .build());
 
@@ -95,7 +98,7 @@ public class MercurizerInfoScreen extends Screen {
             if (caps.totalVramMb > 0) lines.add("VRAM: " + caps.totalVramMb + " MB");
             lines.add("Type: " + (caps.isIntegratedGpu() ? "Integrated GPU" : "Dedicated GPU"));
         } else {
-            lines.add("Hardware info unavailable (Vulkan backend)");
+            lines.add("Hardware info unavailable (Vulkan backend or not yet probed)");
         }
 
         lines.add("");
@@ -133,19 +136,27 @@ public class MercurizerInfoScreen extends Screen {
         lines.add("");
         lines.add("§Active Tuning");
         MercurizerConfig.Values config = MercurizerConfig.get();
-        lines.add(String.format("Upload fraction: %.1f%%", MercurizerTuning.getUploadFraction() * 100)
+        lines.add(String.format("Upload fraction: %.1f%%", MercurizerTuning.getBaseUploadFraction() * 100)
                 + configured(config.uploadFractionPercent));
-        lines.add(String.format("Upload budget: %.3f ms", MercurizerTuning.getMinUploadBudgetNs() / 1_000_000.0)
+        lines.add(String.format("Min upload budget: %.3f ms", MercurizerTuning.getBaseMinUploadBudgetNs() / 1_000_000.0)
                 + configured(config.minUploadBudgetMs));
+        long texThresh = MercurizerTuning.getTextureAnimThresholdNs();
+        lines.add("Texture animation: " + (texThresh == Long.MAX_VALUE
+                ? "Always on" : String.format("%.0f ms threshold", texThresh / 1_000_000.0))
+                + configured(config.textureAnimThresholdMs));
 
         lines.add("");
-        lines.add("§Status");
+        lines.add("§Optimisation Status");
+        boolean safePath = MercurizerRuntimePolicy.preferSafeStagingPath();
+        lines.add("Safe staging path: " + (safePath ? "Active" : "Inactive"));
+        lines.add("RGSS: " + (safePath ? "Disabled (safe staging active)" : "Active"));
         lines.add("Dynamic upload scaling: " + (MercurizerConfig.isEnabled(config.dynamicUploadScaling) ? "Active" : "Off (config)"));
+        lines.add("Texture animation throttle: " + (texThresh == Long.MAX_VALUE ? "Off" : "Active"));
         MercurizerBenchmarkResult applied = MercurizerTuning.getLastResult();
         if (!MercurizerConfig.isEnabled(config.adaptiveRefinement)) {
             lines.add("Adaptive refinement: Off (config)");
         } else if (applied != null) {
-            lines.add("Adaptive refinement: " + (applied.isRefined ? "Complete" : "Pending (play 2 min in stable scene)"));
+            lines.add("Adaptive refinement: " + (applied.isRefined ? "Complete" : "Pending (play 30s in a stable scene)"));
         }
 
         return lines;

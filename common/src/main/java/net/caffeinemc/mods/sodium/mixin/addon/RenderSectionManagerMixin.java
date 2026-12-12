@@ -8,7 +8,6 @@ import net.caffeinemc.mods.sodium.client.mesh.MercurizerMeshing;
 import net.caffeinemc.mods.sodium.client.mesh.MeshingDial;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,8 +30,8 @@ public class RenderSectionManagerMixin {
     @Inject(method = "updateChunks", at = @At("HEAD"))
     private void recordFrameTime(CallbackInfo ci) {
         this.updateStart = System.nanoTime();
-        MercurizerFrameTracker.onFrameStart();
-        MercurizerTuning.checkRefinement(Minecraft.getInstance().gameDirectory);
+        MercurizerFrameTracker.record(this.lastFrameDuration);
+        MercurizerTuning.checkRefinement();
         if (MercurizerMeshing.updateCamera()) {
             MercurizerMeshing.collectRebuilds();
         }
