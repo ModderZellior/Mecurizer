@@ -13,7 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// runs for every block and quad of every section, so nothing here may allocate
 @Mixin(value = BlockRenderer.class, remap = false)
 public class MergeBlockRendererMixin {
     @Inject(method = "renderModel", at = @At("HEAD"))

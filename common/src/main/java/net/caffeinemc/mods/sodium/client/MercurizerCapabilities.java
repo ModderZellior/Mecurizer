@@ -99,7 +99,6 @@ public final class MercurizerCapabilities {
     }
 
     private boolean detectIntegrated() {
-        // phone GPUs share memory with the CPU and are much slower than desktop cards, so they count as integrated
         if (MercurizerMobile.isMobileGpu(renderer, vendor, version)) return true;
         String r = renderer.toLowerCase();
         String v = vendor.toLowerCase();
@@ -109,14 +108,11 @@ public final class MercurizerCapabilities {
             if (r.contains("rx vega")) return false;
             return true;
         }
-        // older GCN APUs report their Mesa codename in the renderer string
         if (r.contains("kaveri") || r.contains("godavari") || r.contains("carrizo")
                 || r.contains("stoney") || r.contains("beema") || r.contains("mullins") || r.contains("kabini")) return true;
-        // Ryzen iGPUs (Raven Ridge onward, including Steam Deck vangogh)
         if (r.contains("raven") || r.contains("picasso") || r.contains("renoir")
                 || r.contains("lucienne") || r.contains("cezanne") || r.contains("barcelo")
                 || r.contains("rembrandt") || r.contains("raphael") || r.contains("phoenix") || r.contains("vangogh")) return true;
-        // on Windows every Ryzen APU, Vega or RDNA, reports just this; dedicated cards always carry a model name
         if (r.equals("amd radeon(tm) graphics") || r.equals("amd radeon graphics")) return true;
         if (v.contains("apple")) return true;
         return false;
@@ -183,7 +179,6 @@ public final class MercurizerCapabilities {
         int maxFragUniform = safeGetInt(GL20.GL_MAX_FRAGMENT_UNIFORM_COMPONENTS);
 
         boolean hasSync = extensions.contains("GL_ARB_sync");
-        // core in OpenGL 3.3, but a translation layer on a phone only has it when it says so
         boolean hasTimer = extensions.contains("GL_ARB_timer_query") || (glVersionAtLeast(3, 3) && !MercurizerMobile.isAndroid());
 
         String renderer = GL11.glGetString(GL11.GL_RENDERER);

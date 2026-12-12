@@ -6,9 +6,6 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import org.joml.Vector3fc;
 
-/**
- * The only place that reads baked quad vertices, since their layout changes between Minecraft versions.
- */
 final class Quads {
     private Quads() {
     }
@@ -37,7 +34,6 @@ final class Quads {
         return quad.materialInfo().tintIndex();
     }
 
-    // 26.3 replaced the shade flag with the direction a quad is shaded as; equal values shade alike
     static Direction shade(BakedQuad quad) {
         return quad.materialInfo().shadeDirectionOverride();
     }

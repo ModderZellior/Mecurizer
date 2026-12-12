@@ -4,12 +4,6 @@ import net.caffeinemc.mods.sodium.client.MercurizerMobile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
-/**
- * Patches Sodium's terrain shader source as Sodium loads it, so merged quads repeat their texture once per block.
- * If Sodium's shader ever changes so that an anchor below is missing, nothing is patched and face merging stays off
- * under Sodium instead of drawing stretched textures.
- */
 public final class MergeShaderPatch {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
 
@@ -43,15 +37,11 @@ public final class MergeShaderPatch {
     private static String vertex(String src) {
         String decl = "flat out uint v_Material;";
         String assign = "v_Material = _material_params;";
-        // Sodium 0.6 and the 0.9 builds for Minecraft 26.2 and newer unpack the material in the vertex shader and
-        // pass no material on, so add the varying the other versions have
         String positionLine = "vec3 position = _vert_position + translation;";
         if (!src.contains(positionLine)) {
-            // 0.9.4 moves the position by the camera's offset inside the block
             positionLine = "vec3 position = (_vert_position + translation) - u_CameraOffset;";
         }
         if (!src.contains(decl) && src.contains("out vec2 v_TexCoord;") && src.contains(positionLine)) {
-            // after the position line, since the merge varyings below read it
             src = src.replace("out vec2 v_TexCoord;", "out vec2 v_TexCoord;\n" + location(src, 0) + decl)
                     .replace(positionLine, positionLine + "\n    " + assign);
         }
@@ -75,7 +65,6 @@ public final class MergeShaderPatch {
     private static String fragment(String src) {
         String decl = "flat in uint v_Material;";
         String main = "void main() {";
-        // Sodium 0.8 and newer sample through sampleNearest with a texel size uniform, 0.7 and 0.6 still use texture()
         boolean modern = src.contains(MODERN_SAMPLE);
         boolean legacy = !modern && src.contains(LEGACY_SAMPLE);
         if ((legacy || modern) && !src.contains(decl) && src.contains("in vec2 v_TexCoord;")) {
@@ -99,24 +88,18 @@ public final class MergeShaderPatch {
                         + vanillaSample + ";");
     }
 
-    // Shaders that give their varyings fixed locations (needed for Vulkan) get ours placed after Sodium's own four.
-    // Both stages count the same way, so vertex and fragment side end up on matching locations.
     private static String location(String src, int index) {
         return src.contains("layout(location = ") ? "layout(location = " + (FIRST_FREE_LOCATION + index) + ") " : "";
     }
 
     private static final int FIRST_FREE_LOCATION = 4;
 
-    // Mirrors the vanilla terrain.fsh in this mod. Sodium has no free per-vertex normal, so the face comes from
-    // the triangle's own plane (screen space derivatives of its position) and which side the camera is on.
     private static final String MODERN_SAMPLE = "vec4 color = u_UseRGSS ? sampleRGSS(u_BlockTex, v_TexCoord, u_TexelSize) : sampleNearest(u_BlockTex, v_TexCoord, u_TexelSize);";
     private static final String CLASSIC_SAMPLE = "vec4 color = texture(u_BlockTex, v_TexCoord, lodBias);";
     private static final String LEGACY_SAMPLE = "vec4 diffuseColor = texture(u_BlockTex, v_TexCoord, v_MaterialMipBias);";
     private static final String MIPS_CLASSIC = "!_material_use_mips(v_Material)";
-    // 0.6 only hands the fragment shader the bias, which is negative for blocks without mipmaps
     private static final String MIPS_LEGACY = "v_MaterialMipBias < 0.0";
     private static final String MODERN_LOOKUP = "return sampleNearest(u_BlockTex, clamp(uv, lo, hi), u_TexelSize, dx, dy, sqrt(dx * dx + dy * dy));";
-    // without mipmaps the gradients are zeroed so the lookup stays on the full size texture, like Sodium's negative bias
     private static final String CLASSIC_LOOKUP = """
             if (!_material_use_mips(v_Material)) {
                     dx = vec2(0.0);
@@ -157,7 +140,6 @@ public final class MergeShaderPatch {
 
             int mergeFace() {
                 vec3 n = abs(cross(dFdx(v_MergeLocal), dFdy(v_MergeLocal)));
-                // a face is only ever seen from outside, so the camera's side of the plane gives the direction
                 if (n.y >= n.x && n.y >= n.z) return v_MergeView.y < 0.0 ? 1 : 0;
                 if (n.z >= n.x) return v_MergeView.z < 0.0 ? 3 : 2;
                 return v_MergeView.x < 0.0 ? 5 : 4;
@@ -169,7 +151,6 @@ public final class MergeShaderPatch {
                 int face = mergeFace();
 
                 vec2 spriteSize = pixels * u_TexelSize;
-                // the centre went through Sodium's 15 bit texture coordinates, snap the corner back onto the texel grid
                 vec2 origin = round((v_MergeUv - spriteSize * 0.5) / u_TexelSize) * u_TexelSize;
                 vec2 uv = origin + mergeTransform(t, mergeStandardUv(face, v_MergeLocal)) * spriteSize;
 

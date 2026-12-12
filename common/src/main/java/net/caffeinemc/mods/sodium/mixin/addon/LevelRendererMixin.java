@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public class LevelRendererMixin {
-    // runs after resource reloads and graphics changes, the only times baked models can change
     @Inject(method = "invalidateCompiledGeometry", at = @At("HEAD"))
     private void resetMergeCaches(CallbackInfo ci) {
         CubeModels.clear();

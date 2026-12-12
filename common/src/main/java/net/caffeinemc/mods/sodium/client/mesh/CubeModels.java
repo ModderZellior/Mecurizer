@@ -16,10 +16,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class CubeModels {
     private static final Direction[] DIRECTIONS = Direction.values();
-    // enough to catch the random rotations vanilla gives stone, sand, dirt and friends
     private static final int VARIANT_SAMPLES = 16;
 
-    // for modpacks and other mods: blocks in this tag are always drawn the normal way
     public static final TagKey<Block> NO_GREEDY = Models.blockTag("mercurizer", "no_greedy");
 
     private static final Map<BlockState, Optional<CubeModel>> CACHE = new ConcurrentHashMap<>();
@@ -45,8 +43,6 @@ public final class CubeModels {
             return null;
         if (state.getRenderShape() != RenderShape.MODEL || state.hasBlockEntity() || !state.getFluidState().isEmpty())
             return null;
-        // Translucent faces get depth sorted per quad, so stretching them would break the sort. Cutout is
-        // fine: leaves, glass and grass overlays just discard pixels.
         Models.Layer layer = Models.layer(state);
         if (layer == Models.Layer.OTHER)
             return null;
@@ -71,7 +67,6 @@ public final class CubeModels {
         int[] log2H = new int[6];
         boolean[] mergeable = new boolean[6];
         for (int f = 0; f < 6; f++) {
-            // layered faces, like grass sides with their overlay, are drawn one block at a time
             if (faces[f].length != 1)
                 continue;
             BakedQuad q = faces[f][0];
@@ -166,7 +161,6 @@ public final class CubeModels {
         return out;
     }
 
-    // -1 unless n is a power of two the shader can express (1..128)
     private static int log2(int n) {
         if (n <= 0 || n > 128 || Integer.bitCount(n) != 1)
             return -1;

@@ -24,7 +24,6 @@ import java.util.function.Consumer;
 
 @Mixin(SodiumDebugEntry.class)
 public class SodiumDebugEntryMixin {
-
     @ModifyArg(
             method = "<clinit>",
             at = @At(value = "INVOKE",

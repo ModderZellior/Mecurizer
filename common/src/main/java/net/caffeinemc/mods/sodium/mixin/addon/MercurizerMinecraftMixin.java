@@ -36,14 +36,11 @@ public class MercurizerMinecraftMixin {
         MercurizerBottleneck.beginFrameGpu();
     }
 
-    // the frame's commands are submitted before present, so the end stamp has to go in before that submit or it
-    // lands in the next frame's batch
     @Inject(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;submit()V"))
     private void markFrameEnd(boolean advanceGameTime, CallbackInfo ci) {
         MercurizerBottleneck.endFrameGpu();
     }
 
-    // works for both backends
     @WrapOperation(method = "renderFrame", at = @At(value = "INVOKE",
             target = "Lcom/mojang/renderpearl/api/device/GpuSurface;present()V"))
     private void timeSwap(GpuSurface surface, Operation<Void> original) {

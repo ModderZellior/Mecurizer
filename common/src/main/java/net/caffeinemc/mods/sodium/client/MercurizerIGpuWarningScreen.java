@@ -69,7 +69,6 @@ public class MercurizerIGpuWarningScreen extends Screen {
     public static boolean shouldShow(MercurizerCapabilities caps, MercurizerVulkanDeviceInfo vulkanInfo) {
         if (shownThisSession) return false;
         if (isNoDgpuFlagged()) return false;
-        // a phone has no dedicated GPU to switch to
         if (MercurizerMobile.isMobile()) return false;
         if (caps != null) return caps.isIntegratedGpu();
         if (vulkanInfo != null) return vulkanInfo.isIntegrated;
@@ -79,7 +78,6 @@ public class MercurizerIGpuWarningScreen extends Screen {
     public static boolean shouldShow(MercurizerCapabilities caps) {
         return shouldShow(caps, null);
     }
-
 
     private static boolean isNoDgpuFlagged() {
         return new File(Minecraft.getInstance().gameDirectory, FLAG_FILE).exists();

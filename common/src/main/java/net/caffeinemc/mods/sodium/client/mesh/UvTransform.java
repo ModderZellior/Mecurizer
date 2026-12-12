@@ -1,9 +1,5 @@
 package net.caffeinemc.mods.sodium.client.mesh;
 
-/**
- * Describes how a face's texture sits on the block, relative to the plain cube_all layout.
- * 0-3 are quarter turns, +4 mirrors u afterwards. terrain.fsh has the same maths, keep them in sync.
- */
 public final class UvTransform {
     private static final float EPS = 1e-3f;
 
@@ -32,11 +28,6 @@ public final class UvTransform {
         return new float[]{u, v};
     }
 
-    /**
-     * @param pos 4 vertices as x,y,z triples in block space (0..1)
-     * @param uv  4 vertices as u,v pairs in sprite space (0..1)
-     * @return the transform, or -1 if the face isn't laid out as any of them
-     */
     public static int detect(int face, float[] pos, float[] uv) {
         outer:
         for (int t = 0; t < 8; t++) {
