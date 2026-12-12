@@ -37,7 +37,8 @@ final class Models {
     static Layer layer(BlockState state) {
         ChunkSectionLayer layer = ItemBlockRenderTypes.getChunkRenderType(state);
         if (layer == ChunkSectionLayer.SOLID) return Layer.SOLID;
-        if (layer == ChunkSectionLayer.CUTOUT) return Layer.CUTOUT;
+        // 1.21.11 folds cutout_mipped into cutout; treated the same here so grass and leaves merge on every version
+        if (layer == ChunkSectionLayer.CUTOUT || layer == ChunkSectionLayer.CUTOUT_MIPPED) return Layer.CUTOUT;
         return Layer.OTHER;
     }
 
