@@ -182,9 +182,6 @@ public class MutableQuadViewWrapper extends QuadViewWrapper implements QuadEmitt
         return this;
     }
 
-    /**
-     * Apply transforms and then if transforms return true, emit the quad without clearing the underlying data.
-     */
     public final void transformAndEmit() {
         if (activeTransform.transform(this)) {
             mutableQuad.emitDirectly();

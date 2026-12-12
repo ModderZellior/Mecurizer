@@ -2,10 +2,6 @@ package net.caffeinemc.mods.sodium.client.mesh;
 
 import java.util.Arrays;
 
-/**
- * Merges equal ids into rectangles, one 16x16 slice at a time. Id 0 means "nothing to merge here".
- * Not thread safe, keep one per thread.
- */
 public final class GreedyMesher {
     private final int[] slice = new int[256];
 

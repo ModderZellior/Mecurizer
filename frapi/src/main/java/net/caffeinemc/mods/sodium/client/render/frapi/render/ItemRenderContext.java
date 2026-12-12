@@ -1,18 +1,3 @@
-/*
- * Copyright (c) 2016, 2017, 2018, 2019 FabricMC
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 
 package net.caffeinemc.mods.sodium.client.render.frapi.render;
 
@@ -52,11 +37,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * The render context used for item rendering.
- */
 public class ItemRenderContext extends AbstractRenderContext {
-    /** Value vanilla uses for item rendering.  The only sensible choice, of course.  */
     private static final long ITEM_RANDOM_SEED = 42L;
     private static final int GLINT_COUNT = ItemStackRenderState.FoilType.values().length;
     private @Nullable ItemRenderTypeGetter renderTypeGetter;
@@ -66,7 +47,6 @@ public class ItemRenderContext extends AbstractRenderContext {
             data = new int[EncodingFormat.TOTAL_STRIDE];
             clear();
         }
-
 
         @Override
         public void emitDirectly() {
@@ -135,7 +115,6 @@ public class ItemRenderContext extends AbstractRenderContext {
         Arrays.fill(vertexConsumerCache, null);
     }
 
-
     private void bufferQuads(List<BakedQuad> vanillaQuads, MeshView mesh) {
         QuadEmitter emitter = ((ExtendedMutableQuadViewImpl) getForEmitting()).getWrapper();
 
@@ -193,11 +172,6 @@ public class ItemRenderContext extends AbstractRenderContext {
         }
     }
 
-    /**
-     * Caches custom blend mode / vertex consumers and mimics the logic
-     * in {@code RenderLayers.getEntityBlockLayer}. Layers other than
-     * translucent are mapped to cutout.
-     */
     private VertexConsumer getVertexConsumer(SodiumQuadAtlas quadAtlas, @Nullable ChunkSectionLayer quadRenderLayer, ItemStackRenderState.@Nullable FoilType quadGlint) {
         RenderType layer;
         ItemStackRenderState.FoilType glint;
@@ -259,7 +233,6 @@ public class ItemRenderContext extends AbstractRenderContext {
         return ItemRenderer.getFoilBuffer(bufferSource, type, true, glint != ItemStackRenderState.FoilType.NONE);
     }
 
-    /** used to accept a method reference from the ItemRenderer. */
     @FunctionalInterface
     public interface VanillaModelBufferer {
         void accept(BlockStateModel model, int[] colirs, int color, int overlay, PoseStack matrixStack, VertexConsumer buffer);

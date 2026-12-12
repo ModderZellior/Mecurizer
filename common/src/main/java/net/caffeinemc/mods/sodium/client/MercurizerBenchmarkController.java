@@ -4,7 +4,6 @@ import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
 public final class MercurizerBenchmarkController {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
     private static boolean doneThisSession = false;
@@ -17,7 +16,6 @@ public final class MercurizerBenchmarkController {
         MercurizerCapabilities caps = MercurizerCapabilities.probeAndCache();
 
         if (caps == null) {
-            // Vulkan backend — check if a Vulkan CPU-only benchmark was already stored
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
             if (latest != null && "Vulkan".equals(latest.rendererAtBenchmarkTime)) {
                 MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(mc.gameDirectory);
@@ -35,7 +33,6 @@ public final class MercurizerBenchmarkController {
         }
 
         if (MercurizerBenchmarkStore.needsBenchmark(caps, mc.gameDirectory)) {
-            // GPU/driver changed: reset 3-run startup sequence
             if (MercurizerBenchmarkStore.loadGameStartCount(mc.gameDirectory) > 0) {
                 MercurizerBenchmarkStore.resetStartupSequence(mc.gameDirectory);
             }
@@ -45,12 +42,10 @@ public final class MercurizerBenchmarkController {
             return true;
         }
 
-        // GPU unchanged: check if we need more startup accuracy runs
         int count = MercurizerBenchmarkStore.loadGameStartCount(mc.gameDirectory);
         if (count < 3) {
             MercurizerBenchmarkStore.incrementGameStartCount(mc.gameDirectory);
             startupRunNumber = count + 1;
-            // Apply existing results so game is tuned while benchmarking
             MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(mc.gameDirectory);
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
             if (weighted != null || latest != null) {
@@ -61,7 +56,6 @@ public final class MercurizerBenchmarkController {
             return true;
         }
 
-        // 3 runs complete: load and apply stored results normally
         MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(mc.gameDirectory);
         MercurizerBenchmarkResult latest   = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
         if (weighted != null) {

@@ -1,8 +1,6 @@
 package net.caffeinemc.mods.sodium.client.platform.windows.api.d3dkmt;
 
-// https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ne-d3dkmthk-_kmtqueryadapterinfotype
 public class D3DKMTQueryAdapterInfoType {
-    // Windows Vista
     public static class WDDM10 {
         public static final int KMTQAITYPE_UMDRIVERPRIVATE         =  0;
         public static final int KMTQAITYPE_UMDRIVERNAME            =  1;
@@ -20,12 +18,9 @@ public class D3DKMTQueryAdapterInfoType {
         public static final int KMTQAITYPE_DRIVERVERSION           = 13;
     }
 
-    // Windows 7
     public static class WDDM11 extends WDDM10 {
-
     }
 
-    // Windows 8
     public static class WDDM12 extends WDDM11 {
         public static final int KMTQAITYPE_ADAPTERTYPE             = 15;
         public static final int KMTQAITYPE_OUTPUTDUPLCONTEXTSCOUNT = 16;
@@ -34,7 +29,6 @@ public class D3DKMTQueryAdapterInfoType {
         public static final int KMTQAITYPE_DIRECTFLIP_SUPPORT      = 19;
     }
 
-    // Windows 8.1
     public static class WDDM13 extends WDDM12 {
         public static final int KMTQAITYPE_MULTIPLANEOVERLAY_SUPPORT = 20;
         public static final int KMTQAITYPE_DLIST_DRIVER_NAME       = 21;
@@ -42,7 +36,6 @@ public class D3DKMTQueryAdapterInfoType {
         public static final int KMTQAITYPE_MULTIPLANEOVERLAY_HUD_SUPPORT = 23;
     }
 
-    // Windows 10 Version 1507
     public static class WDDM20 extends WDDM13 {
         public static final int KMTQAITYPE_WDDM_2_0_CAPS           = 24;
         public static final int KMTQAITYPE_NODEMETADATA            = 25;
@@ -62,12 +55,10 @@ public class D3DKMTQueryAdapterInfoType {
         public static final int KMTQAITYPE_INDEPENDENTFLIP_SECONDARY_SUPPORT = 39;
     }
 
-    // Windows 10 Version 1607
     public static class WDDM21 extends WDDM20 {
         public static final int KMTQAITYPE_PANELFITTER_SUPPORT     = 40;
     }
 
-    // Windows 10 Version 1703
     public static class WDDM22 extends WDDM21 {
         public static final int KMTQAITYPE_PHYSICALADAPTERPNPKEY   = 41;
         public static final int KMTQAITYPE_GETSEGMENTGROUPSIZE     = 42;
@@ -78,12 +69,9 @@ public class D3DKMTQueryAdapterInfoType {
         public static final int KMTQAITYPE_GET_DEVICE_VIDPN_OWNERSHIP_INFO = 47;
     }
 
-    // Windows 10 Version 1709
     public static class WDDM23 extends WDDM22 {
-
     }
 
-    // Windows 10 Version 1803
     public static class WDDM24 extends WDDM23 {
         public static final int KMTQAITYPE_QUERYREGISTRY                    = 48;
         public static final int KMTQAITYPE_KMD_DRIVER_VERSION               = 49;
@@ -104,16 +92,14 @@ public class D3DKMTQueryAdapterInfoType {
         public static final int KMTQUITYPE_GPUVERSION                       = 64;
     }
 
-    // Windows 10 Version 1903
     public static class WDDM26 extends WDDM24 {
         public static final int KMTQAITYPE_DRIVER_DESCRIPTION               = 65;
         public static final int KMTQAITYPE_DRIVER_DESCRIPTION_RENDER        = 66;
         public static final int KMTQAITYPE_SCANOUT_CAPS                     = 67;
-        public static final int KMTQAITYPE_DISPLAY_UMDRIVERNAME             = 71; // Added in 19H2
+        public static final int KMTQAITYPE_DISPLAY_UMDRIVERNAME             = 71;
         public static final int KMTQAITYPE_PARAVIRTUALIZATION_RENDER        = 68;
     }
 
-    // Windows 10 Version 2004
     public static class WDDM27 extends WDDM26 {
         public static final int KMTQAITYPE_SERVICENAME                      = 69;
         public static final int KMTQAITYPE_WDDM_2_7_CAPS                    = 70;

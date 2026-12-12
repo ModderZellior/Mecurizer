@@ -85,7 +85,6 @@ public final class MercurizerStutterAnalyzer {
             averageNs += (frameNs - averageNs) * 0.05;
             return;
         }
-        // stutters are single frames; a run of slow ones is a new frame rate (AFK limit, frame cap, heavier area)
         if (++slowFrames >= NEW_RATE_FRAMES) {
             averageNs = frameNs;
             return;

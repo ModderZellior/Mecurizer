@@ -6,10 +6,6 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
-/**
- * Shader packs replace the terrain shader, so merged quads would show one stretched texture.
- * Iris is only reached through reflection to keep it optional.
- */
 public final class ShaderPacks {
     private static final MethodHandle IN_USE = find();
     private static boolean failed;
