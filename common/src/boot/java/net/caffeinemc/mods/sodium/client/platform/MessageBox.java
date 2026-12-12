@@ -30,8 +30,6 @@ public class MessageBox {
             if (OsUtils.getOs() == OsUtils.OperatingSystem.WIN) {
                 return new WindowsMessageBoxImpl();
             } else {
-                // TODO: Tiny File Dialogs is really bad. We need something better.
-                //return new TFDMessageBoxImpl();
                 return null;
             }
         }
@@ -95,13 +93,13 @@ public class MessageBox {
 
         private static int getStyle(IconType icon, boolean showHelp) {
             int style = switch (icon) {
-                case INFO -> 0x00000040; /* MB_ICONINFORMATION */
-                case WARNING -> 0x00000030; /* MB_ICONWARNING */
-                case ERROR -> 0x00000010; /* MB_ICONERROR */
+                case INFO -> 0x00000040;
+                case WARNING -> 0x00000030;
+                case ERROR -> 0x00000010;
             };
 
             if (showHelp) {
-                style |= 0x00004000 /* MB_HELP */;
+                style |= 0x00004000;
             }
 
             return style;

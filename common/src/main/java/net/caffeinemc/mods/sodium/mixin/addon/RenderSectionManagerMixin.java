@@ -56,7 +56,6 @@ public class RenderSectionManagerMixin {
 
         MercurizerFrameTracker.record(this.lastFrameDuration);
         MercurizerTuning.checkRefinement();
-        // Sodium's own limits, for comparing against it
         if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) {
             this.effortBudget = Integer.MAX_VALUE;
             return;
@@ -95,8 +94,6 @@ public class RenderSectionManagerMixin {
         return Math.max(ChunkBuilder.LOW_EFFORT, Math.min(sodiumBudget, remaining));
     }
 
-    // fast merging is only meant for far away terrain, so sections the camera came close to are built again,
-    // a few per frame so crossing into a new chunk doesn't queue hundreds at once
     @Unique
     private void rebuildCloseFastSections() {
         RenderSectionManager self = (RenderSectionManager) (Object) this;

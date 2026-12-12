@@ -26,16 +26,16 @@ public class MsgBoxParamSw extends Struct<MsgBoxParamSw> {
 
     static {
         Layout layout = __struct(
-                __member(Integer.BYTES),         /* cbSize */
-                __member(Pointer.POINTER_SIZE),  /* hwndOwner */
-                __member(Pointer.POINTER_SIZE),  /* hInstance */
-                __member(Pointer.POINTER_SIZE),  /* lpszText */
-                __member(Pointer.POINTER_SIZE),  /* lpszCaption */
-                __member(Integer.BYTES),         /* dwStyle */
-                __member(Pointer.POINTER_SIZE),  /* lpszIcon */
-                __member(Pointer.POINTER_SIZE),  /* dwContextHelpId */
-                __member(Pointer.POINTER_SIZE),  /* lpfnMsgBoxCallback */
-                __member(Integer.BYTES)          /* dwLangaugeId */
+                __member(Integer.BYTES),
+                __member(Pointer.POINTER_SIZE),
+                __member(Pointer.POINTER_SIZE),
+                __member(Pointer.POINTER_SIZE),
+                __member(Pointer.POINTER_SIZE),
+                __member(Integer.BYTES),
+                __member(Pointer.POINTER_SIZE),
+                __member(Pointer.POINTER_SIZE),
+                __member(Pointer.POINTER_SIZE),
+                __member(Integer.BYTES)
         );
 
         SIZEOF = layout.getSize();

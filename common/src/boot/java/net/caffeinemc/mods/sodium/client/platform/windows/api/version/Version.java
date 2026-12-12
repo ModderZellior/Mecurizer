@@ -23,7 +23,6 @@ public class Version {
         PFN_VerQueryValueW = APIUtil.apiGetFunctionAddress(LIBRARY, "VerQueryValueW");
     }
 
-
     static @Nullable QueryResult query(ByteBuffer pBlock, String subBlock) {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             ByteBuffer pSubBlock = stack.malloc(16, MemoryUtil.memLengthUTF16(subBlock, true));
@@ -56,8 +55,8 @@ public class Version {
                 int error = Kernel32.getLastError();
 
                 switch (error) {
-                    case 0x714 /* ERROR_RESOURCE_DATA_NOT_FOUND */:
-                    case 0x715 /* ERROR_RESOURCE_TYPE_NOT_FOUND */:
+                    case 0x714:
+                    case 0x715:
                         return null;
                     default:
                         throw new RuntimeException("GetFileVersionInfoSizeW failed, error=" + error);

@@ -17,7 +17,6 @@ public class MergeMeshingTaskMixin {
         SectionMerger.get().begin(((ChunkBuilderTaskAccessor) this).mercurizer$getRender().getPosition());
     }
 
-    // every block of the section went through Sodium by now and its buffers are still open
     @Inject(method = "execute", at = @At(value = "INVOKE",
             target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer;release()V"))
     private void mercurizer$finishSection(ChunkBuildContext context, CancellationToken token, CallbackInfoReturnable<ChunkBuildOutput> cir) {

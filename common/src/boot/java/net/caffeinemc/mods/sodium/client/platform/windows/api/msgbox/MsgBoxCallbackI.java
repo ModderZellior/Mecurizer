@@ -26,7 +26,7 @@ public interface MsgBoxCallbackI extends CallbackI {
     @Override
     default void callback(long ret, long args) {
         this.invoke(
-                memGetAddress(memGetAddress(args)) /* lpHelpInfo */
+                memGetAddress(memGetAddress(args))
         );
     }
 

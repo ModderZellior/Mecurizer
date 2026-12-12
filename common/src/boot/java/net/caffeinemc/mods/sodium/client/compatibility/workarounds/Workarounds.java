@@ -63,43 +63,14 @@ public class Workarounds {
     }
 
     public enum Reference {
-        /**
-         * The NVIDIA driver applies "Threaded Optimizations" when Minecraft is detected, causing severe
-         * performance issues and crashes.
-         * <a href="https://github.com/CaffeineMC/sodium/issues/1816">GitHub Issue</a>
-         */
         NVIDIA_THREADED_OPTIMIZATIONS_BROKEN,
 
-        /**
-         * Requesting a No Error Context causes a crash at startup when using a Wayland session on GLFW
-           <3.4.
-         * <a href="https://github.com/CaffeineMC/sodium/issues/1624">GitHub Issue</a>
-         */
         NO_ERROR_CONTEXT_UNSUPPORTED,
 
-        /**
-         * Intel's graphics driver for Gen8 and older seems to be faulty and causes a crash when calling
-         * glFramebufferBlit after the window loses focus.
-         * <a href="https://github.com/CaffeineMC/sodium/issues/2727">GitHub Issue</a>
-         * <a href="https://github.com/CaffeineMC/sodium/issues/3226">GitHub Issue</a>
-         */
         INTEL_FRAMEBUFFER_BLIT_CRASH_WHEN_UNFOCUSED,
 
-        /**
-         * Intel's graphics driver for Gen8 and older does not respect depth comparison rules per the OpenGL
-         * specification, causing block model overlays to Z-fight when the overlay is on a different render pass than
-         * the base model.
-         * <a href="https://github.com/CaffeineMC/sodium/issues/2830">GitHub Issue</a>
-         */
         INTEL_DEPTH_BUFFER_COMPARISON_UNRELIABLE,
 
-        /**
-         * AMD's graphics driver starting at 25.10.2 does not correctly handle glMapBufferRange
-         * when minecraft is detected, causing terrain rendering to go invisible if the launcher allows minecraft
-         * to be detected. Most commonly this happens with some third party PVP clients,
-         * but can happen with other launchers.
-         * <a href="https://github.com/CaffeineMC/sodium/issues/3318">GitHub Issue</a>
-         */
         AMD_GAME_OPTIMIZATION_BROKEN
     }
 }

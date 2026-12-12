@@ -16,7 +16,6 @@ public abstract class MsgBoxCallback extends Callback implements MsgBoxCallbackI
     }
 
     private static final class Container extends MsgBoxCallback {
-
         private final MsgBoxCallbackI delegate;
 
         Container(long functionPointer, MsgBoxCallbackI delegate) {
