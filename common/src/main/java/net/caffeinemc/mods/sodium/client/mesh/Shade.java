@@ -1,10 +1,5 @@
 package net.caffeinemc.mods.sodium.client.mesh;
 
-/**
- * Rounds a corner's colour and light into buckets, so faces that differ by an invisible step still merge.
- * Merged quads keep each corner's real value, so any error stays within one bucket.
- * A step of 1 keeps everything exact.
- */
 final class Shade {
     private Shade() {
     }
@@ -18,7 +13,6 @@ final class Shade {
         return out;
     }
 
-    // the lightmap packs block light and sky light as two 16 bit halves
     static int light(int packed, int step) {
         if (step <= 1)
             return packed;

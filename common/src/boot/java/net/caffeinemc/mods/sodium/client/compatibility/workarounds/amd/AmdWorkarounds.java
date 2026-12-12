@@ -28,15 +28,10 @@ public class AmdWorkarounds {
     }
 
     public static void applyEnvironmentChanges() {
-        // We can't know if the OpenGL context will actually be initialized using the AMD ICD, but we need to
-        // modify the process environment *now* otherwise the driver will initialize with bad settings. For non-AMD
-        // drivers, these workarounds are not likely to cause issues.
         if (!isAmdGraphicsCardPresent()) {
             return;
         }
 
-        // Skip applying the AMD workaround if the user also has an Nvidia gpu, to avoid attempting to overwrite the
-        // process command line twice.
         if (NvidiaWorkarounds.isNvidiaGraphicsCardPresent()) {
             return;
         }
@@ -53,11 +48,7 @@ public class AmdWorkarounds {
         }
     }
 
-
     private static void applyEnvironmentChanges$Windows() {
-        // The new AMD drivers rely on parsing the command line arguments to detect Minecraft.
-        // When they do they apply an optimization that is broken with sodium present
-        // This stops AMD drivers from detecting the game
         WindowsCommandLine.setCommandLine("net.caffeinemc.sodium / net.minecraft.client.main.Main /");
     }
 

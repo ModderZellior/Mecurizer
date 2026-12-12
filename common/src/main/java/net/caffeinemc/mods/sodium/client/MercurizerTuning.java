@@ -45,7 +45,6 @@ public final class MercurizerTuning {
         long oneChunkNs = (long)(131_072_000.0 / chunkBw);
         minUploadBudgetNs = Math.max(150_000L, Math.min(1_000_000L, oneChunkNs));
 
-        // Floor at 2× round-trip latency, scaled to 128KB chunk size
         if (result.smallBufferRoundTripNs > 0 && result.smallBufferSizeBytes > 0) {
             double scaledNs = result.smallBufferRoundTripNs * (128_000.0 / result.smallBufferSizeBytes);
             long roundTripFloor = (long) (scaledNs * 2.0);
@@ -106,7 +105,6 @@ public final class MercurizerTuning {
     public static void checkRefinement() {
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().adaptiveRefinement)) return;
         if (MercurizerConfig.hasMeasurementOverrides()) return;
-        // the test compares rounds with each other, the share must not move between them
         if (MercurizerRuntimePolicy.isTestRunning()) return;
         if (!MercurizerFrameTracker.isRefinementReady()) return;
         if (lastResult == null) return;
@@ -114,10 +112,8 @@ public final class MercurizerTuning {
         long refinedBudget = MercurizerFrameTracker.getRefinedBudgetNs();
         if (refinedFraction <= 0 || refinedBudget <= 0) return;
 
-        // a lower share cost phones their flying gain in the comparison, so there it only goes up
         if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
 
-        // Thermal throttle detection — skip refinement if fraction dropped >30% below current
         if (refinedFraction < uploadFraction * 0.70f) {
             LOGGER.warn("[Mercurizer] Refinement skipped — refined fraction ({}) is >30% below benchmark ({}) — possible thermal throttle",
                     String.format("%.2f%%", refinedFraction * 100),
@@ -173,9 +169,7 @@ public final class MercurizerTuning {
                 && mc != null && Boolean.TRUE.equals(mc.options.enableVsync().get())) {
             f *= 0.80f;
         }
-        // on phones every round that dropped below the measured share lost the whole gain while flying
         if (MercurizerMobile.isMobile()) return Math.max(f, base);
-        // throttling below this made chunk loading noticeably slower on weak iGPUs
         return Math.max(f, Math.min(base, MIN_LIVE_UPLOAD_FRACTION));
     }
 

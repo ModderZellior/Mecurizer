@@ -17,11 +17,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Utility class for determining whether the current process has been injected into or otherwise modified. This should
- * generally only be accessed after OpenGL context creation, as most third-party software waits until the OpenGL ICD
- * is initialized before injecting.
- */
 public class ModuleScanner {
     private static final Logger LOGGER = LoggerFactory.getLogger("Sodium-Win32ModuleChecks");
 
@@ -50,16 +45,10 @@ public class ModuleScanner {
             return;
         }
 
-        // RivaTuner hooks the wglCreateContext() function to inject itself, and injects even if the process
-        // is blacklisted in the settings. The only way to stop it from injecting is to close the server process
-        // entirely.
         if (BugChecks.ISSUE_2048 && isModuleLoaded(modules, RTSS_HOOKS_MODULE_NAMES)) {
             checkRTSSModules(window);
         }
 
-        // ASUS GPU Tweak III hooks SwapBuffers() function to inject itself, and does so even if the On-Screen
-        // Display (OSD) is disabled. The only way to stop it from hooking the game is to add the Java process to
-        // the blacklist, or uninstall the application entirely.
         if (BugChecks.ISSUE_2637 && isModuleLoaded(modules, ASUS_GPU_TWEAK_MODULE_NAMES)) {
             checkASUSGpuTweakIII(window);
         }
@@ -117,7 +106,6 @@ public class ModuleScanner {
         int y = version.y();
         int z = version.z();
 
-        // >=7.3.4
         return x > 7 || (x == 7 && y > 3) || (x == 7 && y == 3 && z >= 4);
     }
 

@@ -8,10 +8,6 @@ import net.caffeinemc.mods.sodium.client.platform.NativeWindowHandle;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Performs OpenGL driver validation after the game creates an OpenGL context. This runs immediately after OpenGL
- * context creation, and uses the implementation details of the OpenGL context to perform validation.
- */
 public class PostLaunchChecks {
     private static final Logger LOGGER = LoggerFactory.getLogger("Sodium-PostlaunchChecks");
 
@@ -19,14 +15,12 @@ public class PostLaunchChecks {
         GraphicsDriverChecks.postContextInit(window, context);
         NvidiaWorkarounds.applyContextChanges(context);
 
-        // FIXME: This can be determined earlier, but we can't access the GUI classes in pre-launch
         if (isUsingPojavLauncher()) {
             throw new RuntimeException("It appears that you are using PojavLauncher, which is not supported when " +
                     "using Sodium. Please check your mods list.");
         }
     }
 
-    // https://github.com/CaffeineMC/sodium/issues/1916
     private static boolean isUsingPojavLauncher() {
         if (System.getenv("POJAV_RENDERER") != null) {
             LOGGER.warn("Detected presence of environment variable POJAV_LAUNCHER, which seems to indicate we are running on Android");
