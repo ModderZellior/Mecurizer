@@ -94,7 +94,7 @@ public class MercurizerConfigScreen extends Screen {
         y = this.topY;
         addToggle(rightX, y, "Dynamic upload scaling", config.dynamicUploadScaling,
                 v -> config.dynamicUploadScaling = v,
-                "Shrinks the upload budget when chunk uploads take too long, and grows it back when they finish early. When off, the benchmark budget is used every frame.");
+                "Lowers the upload budget while frame times are worse than your best, and slowly raises it again when they recover.");
         y += ROW_HEIGHT;
         addToggle(rightX, y, "Anti-stutter recovery", config.antiStutter,
                 v -> config.antiStutter = v,
@@ -106,7 +106,7 @@ public class MercurizerConfigScreen extends Screen {
         y += ROW_HEIGHT;
         addToggle(rightX, y, "Adaptive refinement", config.adaptiveRefinement,
                 v -> config.adaptiveRefinement = v,
-                "After 2 minutes of stable gameplay, marks the benchmark as confirmed by real in-game performance. Paused while a benchmark measurement is overridden.");
+                "After 30 seconds of stable gameplay, adjusts the upload values to how your PC actually performs in game. Paused while a benchmark measurement is overridden.");
 
         y += ROW_HEIGHT + 14;
         addRenderableWidget(new ValueSlider(rightX, y, "Chunk builder threads", 1, cores, 1,
