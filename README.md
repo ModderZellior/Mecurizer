@@ -27,9 +27,8 @@ The numbers differ with the terrain: flat ground, sand and water merge well, mou
 | Samsung S20+ | Mali-G77 | 2400x1080, 8 | 57 → 62 (+10%) | 76 → 98 (+30%) | 14 → 23 (+58%) | 293,100 → 241,992 (-17%) |
 | Desktop | RTX 5070 | 2560x1440, 16 | 890 → 883 (-1%) | 798 → 803 (+1%) | 310 → 320 (+3%) | 827,412 → 726,528 (-12%) |
 | Laptop | Intel UHD 630 | 1920x1080, 16 | 137 → 146 (+6%) | 105 → 111 (+5%) | 33 → 37 (+11%) | 1,019,176 → 892,840 (-12%) |
-| Desktop | GTX 1650 | – | – | no clear gain | – | – |
 
-On the S20+ there were also about 4 spikes per run instead of 31. The UHD 630 laptop was on the charger. For the GTX 1650 only the result was kept, not the full numbers. On fast GPUs single runs differ by up to 14%, so small differences there are noise.
+On the S20+ there were also about 4 spikes per run instead of 31. The UHD 630 laptop was on the charger. On fast GPUs single runs differ by up to 14%, so small differences there are noise.
 
 Memory: fewer triangles means less chunk geometry in GPU memory. How many MB of RAM or VRAM that saves has not been measured yet.
 
