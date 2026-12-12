@@ -23,7 +23,7 @@
   "environment" : "client",
   "entrypoints" : {
     "client" : [
-      "net.caffeinemc.mods.sodium.fabric.MercurizerFabricMod"
+      "dev.edonme.mercurizer.fabric.MercurizerFabricMod"
     ]
   },
   "accessWidener" : "mercurizer-fabric.accesswidener",

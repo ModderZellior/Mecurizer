@@ -1,5 +1,7 @@
 package net.caffeinemc.mods.sodium.client.checks;
 
+import dev.edonme.mercurizer.client.checks.MercurizerResourcePackMetadata;
+
 import net.caffeinemc.mods.sodium.client.console.Console;
 import net.caffeinemc.mods.sodium.client.console.message.MessageLevel;
 import net.minecraft.resources.ResourceLocation;
