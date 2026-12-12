@@ -7,7 +7,6 @@ import net.caffeinemc.mods.sodium.client.platform.windows.api.d3dkmt.D3DKMT;
 import org.jspecify.annotations.Nullable;
 
 public class IntelWorkarounds {
-    // https://github.com/CaffeineMC/sodium/issues/899
     public static @Nullable WindowsFileVersion findIntelDriverMatchingBug899() {
         if (OsUtils.getOs() != OsUtils.OperatingSystem.WIN) {
             return null;
@@ -23,11 +22,7 @@ public class IntelWorkarounds {
 
                 var driverVersion = wddmAdapterInfo.openglIcdVersion();
 
-                // Intel OpenGL ICD for Generation 7 GPUs
                 if (driverName.matches("ig7icd(32|64).dll")) {
-                    // https://www.intel.com/content/www/us/en/support/articles/000005654/graphics.html
-                    // Anything which matches the 15.33 driver scheme (WDDM x.y.10.w) should be checked
-                    // Drivers before build 5161 are assumed to have bugs with synchronization primitives
                     if (driverVersion.z() == 10 && driverVersion.w() < 5161) {
                         return driverVersion;
                     }
@@ -47,7 +42,6 @@ public class IntelWorkarounds {
             if (adapter instanceof D3DKMT.WDDMAdapterInfo wddmAdapterInfo) {
                 var driverName = wddmAdapterInfo.getOpenGlIcdName();
 
-                // Intel OpenGL ICD for legacy GPUs
                 if (driverName != null && driverName.matches("ig(7|75|8)icd(32|64)\\.dll")) {
                     return true;
                 }

@@ -10,13 +10,6 @@ import java.nio.ByteBuffer;
 
 import static org.lwjgl.system.MemoryUtil.memGetInt;
 
-// https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_adapterinfo
-// typedef struct _D3DKMT_ADAPTERINFO {
-//    D3DKMT_HANDLE       hAdapter;
-//    LUID                AdapterLuid;
-//    ULONG               NumOfSources;
-//    BOOL                bPrecisePresentRegionsPreferred;
-// } D3DKMT_ADAPTERINFO;
 class D3DKMTAdapterInfoStruct extends Struct<D3DKMTAdapterInfoStruct> {
     public static final int SIZEOF, ALIGNOF;
 

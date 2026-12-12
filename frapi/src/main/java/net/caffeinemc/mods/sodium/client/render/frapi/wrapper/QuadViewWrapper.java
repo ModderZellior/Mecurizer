@@ -212,7 +212,6 @@ public class QuadViewWrapper implements QuadView {
         }
     }
 
-    // TODO: Optimize this (26.1)
     @Override
     public final void buffer(int overlayCoords, PoseStack.Pose pose, VertexConsumer vertexConsumer) {
         final Vector4f posVec = this.posVec;

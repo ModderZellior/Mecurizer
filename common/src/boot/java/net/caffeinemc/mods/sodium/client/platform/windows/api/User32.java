@@ -28,9 +28,6 @@ public class User32 {
     private static final long PFN_MessageBoxIndirectW;
     private static final long PFN_GetKeyboardLayout;
 
-    /**
-     * @see <a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-messageboxw>Winuser.h Documentation</a>
-     */
     public static void callMessageBoxIndirectW(MsgBoxParamSw params) {
         if (PFN_MessageBoxIndirectW == -1) return;
 

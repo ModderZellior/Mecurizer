@@ -25,7 +25,6 @@ public final class MercurizerConfig {
     public static final class Values {
         public Double gpuLargeMBps;
         public Double gpuSmallMBps;
-        // was cpuMOps before 1.3; old values used another scale, so they are left behind on purpose
         public Double cpuScore;
         public Double roundTripMs;
         public Float uploadFractionPercent;

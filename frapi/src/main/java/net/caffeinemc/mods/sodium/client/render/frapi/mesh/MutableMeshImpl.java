@@ -1,18 +1,3 @@
-/*
- * Copyright (c) 2016, 2017, 2018, 2019 FabricMC
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 
 package net.caffeinemc.mods.sodium.client.render.frapi.mesh;
 
@@ -26,20 +11,10 @@ import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 
 import java.util.function.Consumer;
 
-/**
- * Our implementation of {@link MutableMesh}, used for static mesh creation and baking.
- * Not much to it - mainly it just needs to grow the int[] array as quads are appended
- * and maintain/provide a properly-configured {@link net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView} instance.
- * All the encoding and other work is handled in the quad base classes.
- * The one interesting bit is in {@link MutableQuadViewImpl#emitDirectly()}.
- */
 public class MutableMeshImpl extends MeshViewImpl implements MutableMesh {
     private final MutableQuadViewImpl emitter = new MutableQuadViewImpl() {
     @Override
     public void emitDirectly() {
-        // Necessary because the validity of geometry is not encoded; reading mesh data always
-        // uses QuadViewImpl#load(), which assumes valid geometry. Built immutable meshes
-        // should also have valid geometry for better performance.
         computeGeometry();
         limit += EncodingFormat.TOTAL_STRIDE;
         ensureCapacity(EncodingFormat.TOTAL_STRIDE);
@@ -74,8 +49,7 @@ public class MutableMeshImpl extends MeshViewImpl implements MutableMesh {
 
     @Override
     public void forEachMutable(Consumer<? super MutableQuadView> action) {
-        // emitDirectly will not be called by forEach, so just reuse the main emitter.
-        forEach((a) -> action.accept((MutableQuadView) a), ((ExtendedMutableQuadViewImpl) emitter).getWrapper()); // TODO: probably wrong
+        forEach((a) -> action.accept((MutableQuadView) a), ((ExtendedMutableQuadViewImpl) emitter).getWrapper());
         emitter.data = data;
         emitter.baseIndex = limit;
     }

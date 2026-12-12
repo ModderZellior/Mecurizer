@@ -5,14 +5,6 @@ import org.joml.Vector3fc;
 
 import java.util.Arrays;
 
-/**
- * Collects mergeable faces of one section and turns them into rectangles. Shared by the vanilla and
- * Sodium paths, which only differ in how they record faces and write vertices. One instance per thread.
- *
- * Every face keeps its four corner colours, lights and shades (in the order of the block's own quad). In exact
- * mode those are all equal anyway; in fast mode a merged quad takes each corner from the block sitting in
- * that corner of the rectangle, so shading is smoothed across it instead of copied from one block.
- */
 final class FaceMerger {
     interface Sink {
         void quad(Appearance look, float[] corners, int[] colors, int[] lights, int[] shades);
@@ -22,7 +14,6 @@ final class FaceMerger {
     private final int[] cornerColor = new int[6 * 4096 * 4];
     private final int[] cornerLight = new int[6 * 4096 * 4];
     private final int[] cornerShade = new int[6 * 4096 * 4];
-    // looks of this section by id, plus an open hash table over them, all reused between sections
     private Appearance[] looks = new Appearance[64];
     private BakedQuad[] shapes = new BakedQuad[64];
     private int lookCount;
@@ -31,11 +22,9 @@ final class FaceMerger {
     private final GreedyMesher mesher = new GreedyMesher();
     private final float[] corners = new float[12];
     private final int[] colors = new int[4], lights = new int[4], shades = new int[4];
-    // count() keeps its rectangles here so mesh() doesn't have to run the mesher a second time
     private final int[] rects = new int[6 * 4096 * 7];
     private int rectCount;
     private boolean counted;
-    // neighbouring faces mostly look the same, so the last look of each side skips the map
     private final Appearance[] lastLook = new Appearance[6];
     private final int[] lastId = new int[6];
     private boolean empty = true;
@@ -54,9 +43,6 @@ final class FaceMerger {
         empty = true;
     }
 
-    /**
-     * @param shape the block's own quad for this face, its corner order is reused for the merged quad
-     */
     void add(int index, Appearance look, BakedQuad shape, int[] color, int[] light, int[] shade) {
         int face = look.face();
         int id;
@@ -92,7 +78,6 @@ final class FaceMerger {
         int id = ++lookCount;
         table[i] = look;
         tableIds[i] = id;
-        // keep the table at most half full so probing stays short
         if (lookCount * 2 > table.length)
             grow();
         return id;
@@ -111,9 +96,6 @@ final class FaceMerger {
         }
     }
 
-    /**
-     * @return how many quads merging would write, without writing them
-     */
     int count() {
         if (empty)
             return 0;
@@ -134,9 +116,6 @@ final class FaceMerger {
         rects[o + 6] = id;
     }
 
-    /**
-     * @return how many quads were written
-     */
     int mesh(Sink sink) {
         if (empty)
             return 0;
@@ -173,7 +152,6 @@ final class FaceMerger {
                         corners[o + 2] = u + a * w;
                     }
                 }
-                // the block in this corner of the rectangle lends its own value for the same corner
                 int block = Faces.blockIndex(face, layer, a > 0 ? u + w - 1 : u, b > 0 ? v + h - 1 : v);
                 int slot = (face * 4096 + block) * 4 + i;
                 colors[i] = cornerColor[slot];

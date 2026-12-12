@@ -1,18 +1,3 @@
-/*
- * Copyright (c) 2016, 2017, 2018, 2019 FabricMC
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
 
 package net.caffeinemc.mods.sodium.client.render.frapi.mesh;
 
@@ -33,7 +18,6 @@ import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadView;
 
 public class MeshViewImpl implements MeshView {
-    /** Used to satisfy external calls to {@link #forEach(Consumer)}. */
     private static final ThreadLocal<ObjectArrayList<QuadViewWrapper>> CURSOR_POOLS = ThreadLocal.withInitial(ObjectArrayList::new);
 
     int[] data;
@@ -64,11 +48,6 @@ public class MeshViewImpl implements MeshView {
         pool.push(cursor);
     }
 
-    /**
-     * The renderer can call this with its own cursor
-     * to avoid the performance hit of a thread-local lookup.
-     * Also means renderer can hold final references to quad buffers.
-     */
     void forEach(Consumer<? super QuadView> action, QuadView c) {
         QuadViewImpl cursor = ((QuadViewWrapper) c).getOriginal();
         final int limit = this.limit;
@@ -85,8 +64,6 @@ public class MeshViewImpl implements MeshView {
         cursor.data = null;
     }
 
-    // TODO: This could be optimized by checking if the emitter is that of a MutableMeshImpl and if
-    //  it has no transforms, in which case the entire data array can be copied in bulk.
     @Override
     public void outputTo(QuadEmitter emitter) {
         MutableQuadViewWrapper emitters = ((MutableQuadViewWrapper) emitter);

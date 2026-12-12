@@ -8,13 +8,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Locale;
 
-/**
- * Recognizes phones and tablets running the Java edition through an Android launcher. Those draw through a
- * translation layer to OpenGL ES, have a phone GPU and mix fast and slow CPU cores, so a few defaults differ.
- */
 public final class MercurizerMobile {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
-    // frames in a world after which the terrain shaders have surely been built and used
     private static final int SAFE_WORLD_FRAMES = 300;
     private static final boolean ANDROID = detectAndroid();
     private static final boolean ARM = detectArm();
@@ -24,7 +19,6 @@ public final class MercurizerMobile {
     private static boolean detectAndroid() {
         try {
             if (System.getenv("ANDROID_ROOT") != null || System.getenv("ANDROID_DATA") != null) return true;
-            // set by the Pojav family of launchers
             if (System.getenv("POJAV_RENDERER") != null) return true;
             if (System.getProperty("java.vendor", "").toLowerCase(Locale.ROOT).contains("android")) return true;
             return new File("/system/build.prop").exists();
@@ -38,9 +32,6 @@ public final class MercurizerMobile {
         return arch.contains("aarch64") || arch.contains("arm");
     }
 
-    /**
-     * @return true for phone GPUs, and for the translation layers launchers put between the game and OpenGL ES
-     */
     public static boolean isMobileGpu(String renderer, String vendor, String version) {
         String r = renderer.toLowerCase(Locale.ROOT);
         String v = vendor.toLowerCase(Locale.ROOT);
@@ -56,7 +47,6 @@ public final class MercurizerMobile {
         return ANDROID;
     }
 
-    // asked every frame and for every section, while the GPU never changes once it's known
     private static volatile Boolean mobileGpu;
 
     static void forgetGpu() {
@@ -74,10 +64,6 @@ public final class MercurizerMobile {
         return mobile;
     }
 
-    /**
-     * Phone CPUs pair two to four fast cores with slow ones. Chunk building on the slow cores finishes late and keeps
-     * the fast ones busy waiting, so phones get a quarter of the cores, at most two.
-     */
     public static int chunkWorkerLimit(int cores) {
         return Math.max(1, Math.min(2, cores / 4));
     }
@@ -86,11 +72,6 @@ public final class MercurizerMobile {
     private static File startMarker;
     private static int worldFrames;
 
-    /**
-     * The merge patch changes Sodium's terrain shaders, which a phone's translation layer might not accept. A marker
-     * file stays on disk until the world has drawn for a while, so a start that crashed while building the shaders
-     * leaves it behind, and the next start skips the patch instead of crashing again.
-     */
     public static boolean allowShaderPatch() {
         if (shaderPatchAllowed != null) return shaderPatchAllowed;
         if (!ANDROID) {
@@ -134,10 +115,6 @@ public final class MercurizerMobile {
         }
     }
 
-    /**
-     * The render distance the tests use, so every device is measured the same way: 16 on a PC would only overload a
-     * phone and measure nothing but that.
-     */
     public static int testRenderDistance() {
         return isMobile() ? 8 : 16;
     }

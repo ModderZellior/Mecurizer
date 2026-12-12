@@ -22,9 +22,6 @@ import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.client.renderer.v1.render.FabricLayerRenderState;
 import net.fabricmc.fabric.api.client.renderer.v1.render.FabricSubmitNodeCollection;
 
-/**
- * Used during item buffering to support geometry added through {@link FabricLayerRenderState#emitter()}.
- */
 public class ItemRenderContext {
 	private final MutableQuadViewWrapper emitter;
 
@@ -80,7 +77,6 @@ public class ItemRenderContext {
 		QuadEmitter emitter = this.emitter;
 		emitter.clear();
 
-		//noinspection ForLoopReplaceableByForEach
 		for (int i = 0; i < vanillaQuads.size(); i++) {
 			final BakedQuad q = vanillaQuads.get(i);
 			emitter.fromBakedQuad(q);
@@ -92,7 +88,6 @@ public class ItemRenderContext {
 
 	private void bufferQuad(MutableQuadViewWrapper quad) {
 		final RenderType renderType = quad.itemRenderType();
-
 
 		if (renderType.hasBlending() != translucent) {
 			return;
