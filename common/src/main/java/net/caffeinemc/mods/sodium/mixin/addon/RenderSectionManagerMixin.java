@@ -41,8 +41,6 @@ public class RenderSectionManagerMixin {
         this.rebuildCloseFastSections();
     }
 
-    // fast merging is only meant for far away terrain, so sections the camera came close to are built again,
-    // a few per frame so crossing into a new chunk doesn't queue hundreds at once
     @Unique
     private void rebuildCloseFastSections() {
         RenderSectionManager self = (RenderSectionManager) (Object) this;

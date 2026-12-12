@@ -9,13 +9,11 @@ public final class MercurizerBenchmarkResult {
     public final String driverVersionAtBenchmarkTime;
     public final long benchmarkTimestamp;
     public final boolean isRefined;
-    // v2 fields — may be 0 / false if loaded from old JSON
     public final double smallBufferRoundTripNs;
     public final double benchmarkConfidenceScore;
     public final boolean isLowConfidence;
     public final int largeBufferSizeBytes;
     public final int smallBufferSizeBytes;
-    // v3 fields, 0 when loaded from an older benchmark
     public double fillMPixelsPerMs;
     public double trianglesPerMs;
     public double cpuSingleSectionsPerMs;
@@ -23,7 +21,6 @@ public final class MercurizerBenchmarkResult {
     public int maxHeapMb;
     public int benchmarkWidth;
     public int benchmarkHeight;
-    // what a merged face costs the GPU per million pixels on top of a normal one, 0 when never measured, -1 when it couldn't be
     public double mergeShaderNsPerMpx;
 
     public MercurizerBenchmarkResult(
