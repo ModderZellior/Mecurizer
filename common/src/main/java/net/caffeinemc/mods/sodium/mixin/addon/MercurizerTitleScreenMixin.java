@@ -27,8 +27,6 @@ public abstract class MercurizerTitleScreenMixin extends Screen {
     @Unique
     private boolean mercurizer$screensChecked;
 
-    // runs on the first tick instead of in init: mods like rrls build the title screen while
-    // Minecraft is still constructing, and showing another screen there renders too early
     @Inject(method = "tick", at = @At("HEAD"))
     private void checkScreens(CallbackInfo ci) {
         if (this.mercurizer$screensChecked) return;
@@ -59,7 +57,6 @@ public abstract class MercurizerTitleScreenMixin extends Screen {
                 .tooltip(Component.literal("Mercurizer"))
                 .build();
 
-        // Find the actual Y of the existing small icon buttons dynamically
         java.util.OptionalInt rowY = this.children().stream()
                 .filter(c -> c instanceof AbstractWidget w && w.getWidth() == 20 && w.getHeight() == 20)
                 .mapToInt(c -> ((AbstractWidget) c).getY())

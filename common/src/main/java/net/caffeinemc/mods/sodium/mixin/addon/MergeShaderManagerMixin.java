@@ -13,10 +13,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import java.util.Map;
 
-/**
- * Sodium's terrain shaders are loaded by vanilla's shader manager since 26.2, for OpenGL and Vulkan alike, so the
- * merge patch goes on the source as vanilla stores it.
- */
 @Mixin(ShaderManager.class)
 public class MergeShaderManagerMixin {
     @WrapOperation(method = "loadShader", at = @At(value = "INVOKE",

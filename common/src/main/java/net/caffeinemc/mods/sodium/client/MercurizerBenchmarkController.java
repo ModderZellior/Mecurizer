@@ -20,10 +20,8 @@ public final class MercurizerBenchmarkController {
         File gameDir = mc.gameDirectory;
 
         if (caps == null) {
-            MercurizerVulkanProbe.probe(); // logs device info on first call
+            MercurizerVulkanProbe.probe();
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(gameDir);
-            // results from before the GPU probe ran under Vulkan get measured again once
-            // and once more for the merged shader probe
             boolean mergeMissing = latest != null && latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx <= 0;
             if (latest != null && "Vulkan".equals(latest.driverVersionAtBenchmarkTime) && latest.benchmarkWidth > 0 && !mergeMissing) {
                 int count = MercurizerBenchmarkStore.loadGameStartCount(gameDir);
@@ -50,7 +48,6 @@ public final class MercurizerBenchmarkController {
         }
 
         if (MercurizerBenchmarkStore.needsBenchmark(caps, gameDir)) {
-            // GPU/driver changed: reset 3-run startup sequence
             if (MercurizerBenchmarkStore.loadGameStartCount(gameDir) > 0) {
                 MercurizerBenchmarkStore.resetStartupSequence(gameDir);
             }
@@ -60,7 +57,6 @@ public final class MercurizerBenchmarkController {
             return true;
         }
 
-        // GPU unchanged: check if we need more startup accuracy runs
         int count = MercurizerBenchmarkStore.loadGameStartCount(gameDir);
         if (count < 3) {
             MercurizerBenchmarkStore.incrementGameStartCount(gameDir);
@@ -75,7 +71,6 @@ public final class MercurizerBenchmarkController {
             return true;
         }
 
-        // 3 runs complete: load and apply stored results normally
         MercurizerBenchmarkResult latest   = MercurizerBenchmarkStore.loadLatest(gameDir);
         MercurizerBenchmarkResult weighted = MercurizerBenchmarkStore.load(gameDir);
         if (weighted != null || latest != null) {

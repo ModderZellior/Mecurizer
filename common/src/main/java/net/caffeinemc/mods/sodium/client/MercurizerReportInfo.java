@@ -21,12 +21,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/**
- * Everything about the machine, the drivers and Mercurizer's own decisions that a test report needs, so a problem
- * on hardware nobody here has (a phone, an old laptop) can be understood from the report alone.
- */
 public final class MercurizerReportInfo {
-    // launcher and translation layer settings, only these names so no paths or user names end up in a report
     private static final String[] LAUNCHER_ENV = {
             "POJAV_RENDERER", "LIBGL_ES", "LIBGL_GL", "LIBGL_NORMALIZE", "MESA_GL_VERSION_OVERRIDE",
             "MESA_GLSL_VERSION_OVERRIDE", "GALLIUM_DRIVER", "MG_DIR_PATH", "LTW_ENABLED"
@@ -97,9 +92,6 @@ public final class MercurizerReportInfo {
         return out;
     }
 
-    /**
-     * @return collections and milliseconds spent collecting since the start, to subtract between two points
-     */
     public static long[] gcTotals() {
         long count = 0, ms = 0;
         for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
@@ -109,9 +101,6 @@ public final class MercurizerReportInfo {
         return new long[]{count, ms};
     }
 
-    /**
-     * @return bytes allocated so far by each live thread, by thread id, or an empty map where the JVM can't tell
-     */
     public static Map<Long, Long> allocationByThread() {
         Map<Long, Long> out = new HashMap<>();
         try {
@@ -126,10 +115,6 @@ public final class MercurizerReportInfo {
         return out;
     }
 
-    /**
-     * Which kinds of threads allocated how much since {@code start}, biggest first, so a report shows whether the
-     * garbage comes from the render thread, chunk building, the integrated server or networking.
-     */
     public static String allocationSince(Map<Long, Long> start, double seconds) {
         Map<Long, Long> now = allocationByThread();
         if (now.isEmpty() || seconds <= 0) return "unknown";
@@ -141,7 +126,6 @@ public final class MercurizerReportInfo {
         for (Map.Entry<Long, Long> e : now.entrySet()) {
             long diff = e.getValue() - start.getOrDefault(e.getKey(), 0L);
             if (diff <= 0) continue;
-            // numbered pool threads count together
             String kind = names.getOrDefault(e.getKey(), "?").replaceAll("[-# ]*\\d+$", "");
             byKind.merge(kind, diff, Long::sum);
         }
@@ -152,10 +136,6 @@ public final class MercurizerReportInfo {
                 .collect(Collectors.joining(", ")) + " MB/s";
     }
 
-    /**
-     * Sodium renames and moves its options between versions, so the performance and advanced groups are listed by
-     * their field names instead of naming each one.
-     */
     private static String sodiumOptions() {
         try {
             Object options = SodiumClientMod.options();

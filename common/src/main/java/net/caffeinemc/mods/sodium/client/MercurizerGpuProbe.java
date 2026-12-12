@@ -23,17 +23,12 @@ import java.util.Arrays;
 import java.util.Optional;
 import java.util.OptionalLong;
 
-/**
- * Draws into an offscreen texture through the game's own render device and times it with GPU timestamps, so the
- * same test runs under OpenGL and Vulkan and nothing shows on screen.
- */
 public final class MercurizerGpuProbe {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
 
     private static final int FILL_LAYERS = 24;
     private static final int TRIANGLES = 1_000_000;
     private static final int RUNS = 9;
-    // several times what the fastest desktop cards reach; anything above means the draws were skipped
     private static final double MAX_FILL_MPIXELS_PER_MS = 2000;
     private static final long FENCE_TIMEOUT_NS = 5_000_000_000L;
 
@@ -43,7 +38,6 @@ public final class MercurizerGpuProbe {
     private static final Identifier TERRAIN_FRAGMENT = Identifier.fromNamespaceAndPath("mercurizer", "probe/terrain");
     private static final Identifier MERGED_FRAGMENT = Identifier.fromNamespaceAndPath("mercurizer", "probe/merged_terrain");
 
-    // a fullscreen triangle per layer, picked from the vertex index so no vertex buffer is needed
     private static final String FILL_VERTEX_SOURCE = """
             #version 330
 
@@ -54,7 +48,6 @@ public final class MercurizerGpuProbe {
             }
             """;
 
-    // small triangles spread over the screen, a bit like far away terrain
     private static final String GRID_VERTEX_SOURCE = """
             #version 330
 
@@ -71,7 +64,6 @@ public final class MercurizerGpuProbe {
             }
             """;
 
-    // a few texture-like operations per pixel, roughly what a terrain fragment costs
     private static final String FRAGMENT_SOURCE = """
             #version 330
 
@@ -84,9 +76,6 @@ public final class MercurizerGpuProbe {
             }
             """;
 
-    // A stand-in for a terrain pixel against the same pixel through the merged path the shader patch adds, which
-    // works out the face from screen derivatives and wraps the texture per block before the same lookup. Drawn over
-    // the whole screen, the difference is what a merged face costs per pixel on top of a normal one.
     private static final String TERRAIN_SOURCE = """
             #version 330
             #extension GL_ARB_separate_shader_objects : require
@@ -124,7 +113,6 @@ public final class MercurizerGpuProbe {
             }
             """;
 
-    // blending each layer over the last keeps the driver from skipping hidden ones
     private static final RenderPipeline FILL = RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath("mercurizer", "pipeline/probe_fill"))
             .withVertexShader(FILL_VERTEX)
@@ -160,7 +148,6 @@ public final class MercurizerGpuProbe {
     public static final class Result {
         public double fillMPixelsPerMs;
         public double trianglesPerMs;
-        // extra GPU time of the merged path per million pixels, 0 when it couldn't be measured
         public double mergeShaderNsPerMpx;
         public double cov;
         public boolean supported;
@@ -179,9 +166,7 @@ public final class MercurizerGpuProbe {
 
             target = device.createTexture(() -> "Mercurizer GPU probe", GpuTexture.USAGE_RENDER_ATTACHMENT, GpuFormat.RGBA8_UNORM, width, height, 1, 1);
             view = device.createTextureView(target);
-            // the merged shader probe is extra, the other two tests still count without it
             boolean merged = compile(device, TERRAIN) && compile(device, MERGED);
-            // a start and an end stamp for all four tests in every run
             queries = device.createTimestampQueryPool(RUNS * 8);
 
             CommandEncoder encoder = device.createCommandEncoder();
@@ -202,7 +187,6 @@ public final class MercurizerGpuProbe {
                 draw(encoder, view, MERGED, FILL_LAYERS * 3);
                 if (!warmup) encoder.writeTimestamp(queries, base + 3);
             }
-            // the fence has to belong to this submit, so it's made before submitting
             try (GpuFence fence = encoder.createFence()) {
                 encoder.submit();
                 if (!fence.awaitCompletion(FENCE_TIMEOUT_NS)) {
@@ -243,7 +227,6 @@ public final class MercurizerGpuProbe {
                     mergedNs[run] = elapsed(stamps, RUNS * 4 + run * 4 + 2, period);
                 }
                 if (median(plainNs) >= 0 && median(mergedNs) >= 0) {
-                    // a GPU where the merged path costs nothing measurable still gets a small number, 0 means unmeasured
                     result.mergeShaderNsPerMpx = Math.max(1.0, (median(mergedNs) - median(plainNs)) / pixels);
                 }
             }
@@ -257,7 +240,6 @@ public final class MercurizerGpuProbe {
         return result;
     }
 
-    // the device keeps compiled pipelines until a resource reload, so this only compiles the first time
     private static boolean compile(GpuDevice device, RenderPipeline pipeline) {
         CompiledRenderPipeline compiled = device.precompilePipeline(pipeline, MercurizerGpuProbe::source);
         if (!compiled.isValid()) {

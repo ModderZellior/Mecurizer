@@ -26,9 +26,6 @@ public final class MercurizerVulkanBenchmark {
 
     private MercurizerVulkanBenchmark() {}
 
-    /**
-     * @param deviceName the card the game renders with, measured instead of the first one found; may be null
-     */
     public static double[] run(String deviceName) {
         try {
             return doRun(deviceName);
@@ -129,7 +126,6 @@ public final class MercurizerVulkanBenchmark {
         }
     }
 
-    // Returns { queueFamilyIndex, timestampValidBits } or null if no suitable queue
     private static int[] findTransferQueue(VkPhysicalDevice dev, MemoryStack stack) {
         IntBuffer qCount = stack.mallocInt(1);
         vkGetPhysicalDeviceQueueFamilyProperties(dev, qCount, null);
@@ -174,7 +170,6 @@ public final class MercurizerVulkanBenchmark {
                     .sType(VK_STRUCTURE_TYPE_FENCE_CREATE_INFO), null, pFence);
             long fence = pFence.get(0);
 
-            // create timestamp query pool if the queue supports it
             long queryPool = VK_NULL_HANDLE;
             if (timestampBits > 0) {
                 LongBuffer pQP = stack.mallocLong(1);

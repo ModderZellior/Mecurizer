@@ -14,7 +14,6 @@ public class ClientLevelMixin {
             method = "update",
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/world/level/lighting/LevelLightEngine;runLightUpdates()I"))
-    // timed so the stutter analysis can tell light spikes apart
     private int timeLightUpdates(LevelLightEngine engine, Operation<Integer> original) {
         long start = System.nanoTime();
         int result = original.call(engine);

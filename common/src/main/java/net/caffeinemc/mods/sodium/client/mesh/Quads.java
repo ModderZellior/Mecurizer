@@ -6,9 +6,6 @@ import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
 import org.joml.Vector3fc;
 
-/**
- * The only place that reads baked quad vertices, since their layout changes between Minecraft versions.
- */
 final class Quads {
     private Quads() {
     }
