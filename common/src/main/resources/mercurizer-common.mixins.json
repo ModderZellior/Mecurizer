@@ -1,8 +1,8 @@
 {
-  "package": "net.caffeinemc.mods.sodium.mixin",
+  "package": "dev.edonme.mercurizer.mixin",
   "required": true,
   "compatibilityLevel": "JAVA_17",
-  "plugin": "net.caffeinemc.mods.sodium.mixin.MercurizerMixinPlugin",
+  "plugin": "dev.edonme.mercurizer.mixin.MercurizerMixinPlugin",
   "injectors": {
     "defaultRequire": 1
   },
