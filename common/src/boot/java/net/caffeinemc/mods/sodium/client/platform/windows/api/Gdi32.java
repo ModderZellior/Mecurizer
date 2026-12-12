@@ -18,18 +18,15 @@ public class Gdi32 {
         return PFN_D3DKMTQueryAdapterInfo != NULL && PFN_D3DKMTCloseAdapter != NULL && PFN_D3DKMTEnumAdapters != NULL;
     }
 
-    // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtqueryadapterinfo
-    public static int /* NTSTATUS */ nd3dKmtQueryAdapterInfo(long ptr /* D3DKMT_QUERYADAPTERINFO */) {
+    public static int nd3dKmtQueryAdapterInfo(long ptr) {
         return JNI.callPI(ptr, checkPfn(PFN_D3DKMTQueryAdapterInfo));
     }
 
-    // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtenumadapters2
-    public static int /* NTSTATUS */ nD3DKMTEnumAdapters(long ptr /* D3DKMT_ENUMADAPTERS */) {
+    public static int nD3DKMTEnumAdapters(long ptr) {
         return JNI.callPI(ptr, checkPfn(PFN_D3DKMTEnumAdapters));
     }
 
-    // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/nf-d3dkmthk-d3dkmtcloseadapter
-    public static int /* NTSTATUS */ nD3DKMTCloseAdapter(long ptr /* D3DKMT_CLOSEADAPTER */) {
+    public static int nD3DKMTCloseAdapter(long ptr) {
         return JNI.callPI(ptr, checkPfn(PFN_D3DKMTCloseAdapter));
     }
 

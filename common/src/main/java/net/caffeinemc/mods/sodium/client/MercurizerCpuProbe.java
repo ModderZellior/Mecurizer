@@ -10,11 +10,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-/**
- * Builds made up terrain sections the way a chunk builder does: find the visible faces of every block, then
- * merge them. Closer to what chunk building really costs than a plain arithmetic loop, and it runs once on
- * one thread and once on all of them to see how well the CPU scales.
- */
 public final class MercurizerCpuProbe {
     private static final int SECTIONS = 48;
     private static final int WARMUP_ROUNDS = 3;
@@ -27,7 +22,6 @@ public final class MercurizerCpuProbe {
         public double cov;
     }
 
-    // sections per ms on one thread, scaled to the range of the old CPU number so existing thresholds keep their meaning
     private static final double SCORE_PER_SECTION = 51.0;
 
     private MercurizerCpuProbe() {}
@@ -81,7 +75,6 @@ public final class MercurizerCpuProbe {
         return result;
     }
 
-    // rolling hills with a few block kinds and some caves, so faces are partly mergeable like real terrain
     private static int[] terrain(int seed) {
         int[] blocks = new int[4096];
         long rng = seed * 0x9E3779B97F4A7C15L + 1;

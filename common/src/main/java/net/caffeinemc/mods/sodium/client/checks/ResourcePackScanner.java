@@ -42,13 +42,6 @@ public class ResourcePackScanner {
             "fog.glsl"
     );
 
-    /**
-     * <a href="https://github.com/CaffeineMC/sodium/issues/1569">#1569</a>
-     * Iterate through all active resource packs, and detect resource packs which contain files matching the blacklist.
-     * An error message is shown for resource packs which replace terrain core shaders.
-     * A warning is shown for resource packs which replace the default light.glsl and fog.glsl shaders.
-     * Detailed information on shader files replaced by resource packs is printed in the client log.
-     */
     public static void checkIfCoreShaderLoaded(ResourceManager manager) {
         var outputs = manager.listPacks()
                 .filter(ResourcePackScanner::isExternalResourcePack)
@@ -66,7 +59,7 @@ public class ResourcePackScanner {
 
         var likelyIncompatibleResourcePacks = resourcePacks.stream()
                 .filter((pack) -> !pack.shaderIncludes.isEmpty())
-                .filter((pack) -> !incompatibleResourcePacks.contains(pack)) // filter out known-incompatible packs
+                .filter((pack) -> !incompatibleResourcePacks.contains(pack))
                 .toList();
 
         boolean shown = false;
@@ -151,17 +144,13 @@ public class ResourcePackScanner {
         final var unsupportedShaderIncludes = new ArrayList<String>();
 
         resourcePack.listResources(PackType.CLIENT_RESOURCES, ResourceLocation.DEFAULT_NAMESPACE, "shaders", (identifier, supplier) -> {
-            // Trim full shader file path to only contain the filename
             final var path = identifier.getPath();
             final var name = path.substring(path.lastIndexOf('/') + 1);
 
-            // Check if the pack has already acknowledged the warnings in this file,
-            // in this case we report a different info log about the situation
             if (ignoredShaders.contains(name)) {
                 return;
             }
 
-            // Check the path against known problem files
             if (SHADER_PROGRAM_BLACKLIST.contains(name)) {
                 unsupportedShaderPrograms.add(path);
             } else if (SHADER_INCLUDE_BLACKLIST.contains(name)) {
@@ -179,18 +168,9 @@ public class ResourcePackScanner {
     private static String getResourcePackName(PackResources pack) {
         var path = pack.packId();
 
-        // Omit 'file/' prefix for the in-game message
         return path.startsWith("file/") ? path.substring(5) : path;
     }
 
-    /**
-     * Looks at a resource pack's metadata to find a list of shaders that can be gracefully
-     * ignored. This offers resource packs the ability to acknowledge they are shipping shaders
-     * which will not work with Sodium, but that Sodium can ignore.
-     *
-     * @param resourcePack The resource pack to fetch the ignored shaders of
-     * @return A list of shaders to ignore, this is the filename only without the path
-     */
     private static List<String> determineIgnoredShaders(PackResources resourcePack) {
         var ignoredShaders = new ArrayList<String>();
         try {
@@ -212,6 +192,5 @@ public class ResourcePackScanner {
                                        ArrayList<String> shaderPrograms,
                                        ArrayList<String> shaderIncludes)
     {
-
     }
 }

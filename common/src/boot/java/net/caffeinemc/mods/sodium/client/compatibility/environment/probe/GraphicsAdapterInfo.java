@@ -14,6 +14,5 @@ public interface GraphicsAdapterInfo {
             String pciVendorId,
             String pciDeviceId
     ) implements GraphicsAdapterInfo {
-
     }
 }

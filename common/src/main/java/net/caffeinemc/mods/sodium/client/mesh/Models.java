@@ -17,9 +17,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/**
- * The only place that asks Minecraft for block models, since that API changes between versions.
- */
 final class Models {
     enum Layer { SOLID, CUTOUT, OTHER }
 
@@ -37,17 +34,11 @@ final class Models {
     static Layer layer(BlockState state) {
         RenderType layer = ItemBlockRenderTypes.getChunkRenderType(state);
         if (layer == RenderType.solid()) return Layer.SOLID;
-        // 1.21.11 folds cutout_mipped into cutout; treated the same here so grass and leaves merge on every version
         if (layer == RenderType.cutout() || layer == RenderType.cutoutMipped()) return Layer.CUTOUT;
         return Layer.OTHER;
     }
 
-    /**
-     * The quads of one random variant of the model, null when the model is made of several parts.
-     * Direction null means the quads that are never culled.
-     */
     static Sample sample(BlockState state, int sample) {
-        // the seed has to come from a real position: java.util.Random gives almost the same first value for small seeds
         List<BlockModelPart> parts = Minecraft.getInstance().getBlockRenderer().getBlockModel(state)
                 .collectParts(RandomSource.create(state.getSeed(new BlockPos(sample * 37, 64, sample * 101))));
         return parts.size() == 1 ? parts.getFirst()::getQuads : null;
