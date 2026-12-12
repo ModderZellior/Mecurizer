@@ -125,7 +125,6 @@ public final class MercurizerBenchmark {
         int width = Math.max(640, window.getWidth());
         int height = Math.max(360, window.getHeight());
         MercurizerGpuProbe.Result gpu = MercurizerGpuProbe.run(width, height);
-        // the size also marks that the probe ran, so a card it can't measure isn't asked again every start
         result.benchmarkWidth = width;
         result.benchmarkHeight = height;
         if (gpu.supported) {
@@ -148,7 +147,6 @@ public final class MercurizerBenchmark {
                 result.maxHeapMb);
     }
 
-    // several uploads behind one fence, like a frame's worth of chunk uploads, instead of a full stall after each
     private static long uploadBatch(ByteBuffer buf) {
         long start = System.nanoTime();
         for (int i = 0; i < UPLOADS_PER_BATCH; i++) {
@@ -156,7 +154,6 @@ public final class MercurizerBenchmark {
             GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buf, GL15.GL_STREAM_DRAW);
         }
         long fence = GL32C.glFenceSync(GL32C.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
-        // some translation layers on phones hand out no fences; a time limit keeps a broken one from hanging the game
         if (fence != 0) {
             GL32C.glClientWaitSync(fence, GL32C.GL_SYNC_FLUSH_COMMANDS_BIT, 1_000_000_000L);
             GL32C.glDeleteSync(fence);
@@ -168,7 +165,6 @@ public final class MercurizerBenchmark {
 
     private static MercurizerCpuProbe.Result lastCpuProbe;
 
-    // the chunk building probe replaced the old arithmetic loop, which swung by almost 30% between runs on the same laptop
     private static double[] runCpuBenchmark() {
         MercurizerCpuProbe.Result probe = MercurizerCpuProbe.run();
         lastCpuProbe = probe;

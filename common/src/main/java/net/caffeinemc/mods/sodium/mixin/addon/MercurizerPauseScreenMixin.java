@@ -27,7 +27,6 @@ public abstract class MercurizerPauseScreenMixin extends Screen {
                 .tooltip(Component.literal("Mercurizer"))
                 .build();
 
-        // Find the actual Y of the existing small icon buttons dynamically
         java.util.OptionalInt rowY = this.children().stream()
                 .filter(c -> c instanceof AbstractWidget w && w.getWidth() == 20 && w.getHeight() == 20)
                 .mapToInt(c -> ((AbstractWidget) c).getY())

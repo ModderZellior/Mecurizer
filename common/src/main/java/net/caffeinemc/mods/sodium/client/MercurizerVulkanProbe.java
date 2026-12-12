@@ -19,9 +19,6 @@ public final class MercurizerVulkanProbe {
 
     private MercurizerVulkanProbe() {}
 
-    /**
-     * @return the name of the graphics card the game renders with, or null before the device exists
-     */
     public static String gameDeviceName() {
         try {
             return RenderSystem.getDevice().getDeviceInfo().name();
@@ -80,7 +77,6 @@ public final class MercurizerVulkanProbe {
             PointerBuffer devices = stack.mallocPointer(count.get(0));
             vkEnumeratePhysicalDevices(instance, count, devices);
 
-            // laptops with two graphics chips list both; the one the game picked is the one that matters
             String wanted = gameDeviceName();
             MercurizerVulkanDeviceInfo best = null;
             for (int i = 0; i < count.get(0); i++) {
@@ -88,7 +84,6 @@ public final class MercurizerVulkanProbe {
                 MercurizerVulkanDeviceInfo info = readDeviceInfo(dev);
                 if (info == null) continue;
                 if (info.deviceName.equals(wanted)) return info;
-                // prefer discrete over integrated
                 if (best == null || (!info.isIntegrated && best.isIntegrated)) best = info;
             }
             return best;

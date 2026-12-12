@@ -52,7 +52,6 @@ public final class MercurizerTuning {
                 && mc != null && Boolean.TRUE.equals(mc.options.enableVsync().get())) {
             f *= 0.80f;
         }
-        // on phones every round that dropped below the measured share lost the whole gain while flying
         if (MercurizerMobile.isMobile()) return Math.max(f, getBaseUploadFraction());
         return f;
     }
@@ -122,7 +121,6 @@ public final class MercurizerTuning {
             minUploadBudgetNs = Math.max(300_000L, chunkTimeNs);
         }
 
-        // Round-trip latency floor
         if (result.smallBufferRoundTripNs > 0 && result.smallBufferSizeBytes > 0) {
             double scaledNs = result.smallBufferRoundTripNs * (128_000.0 / result.smallBufferSizeBytes);
             long roundTripFloor = (long)(scaledNs * 2.0);
@@ -163,7 +161,6 @@ public final class MercurizerTuning {
         if (lastResult == null) return;
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().adaptiveRefinement)) return;
         if (MercurizerConfig.hasMeasurementOverrides()) return;
-        // the test compares rounds with each other, the share must not move between them
         if (MercurizerRuntimePolicy.isTestRunning()) return;
         if (!MercurizerFrameTracker.isStable()) return;
 
@@ -189,7 +186,6 @@ public final class MercurizerTuning {
         long refinedBudget = (long)(MercurizerFrameTracker.stableBudgetSum / MercurizerFrameTracker.stableSamples);
         MercurizerFrameTracker.resetRefinementWindow();
 
-        // a lower share cost phones their flying gain in the comparison, so there it only goes up
         if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
 
         if (refinedFraction < uploadFraction * 0.70f) {
