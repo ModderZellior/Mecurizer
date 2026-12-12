@@ -9,14 +9,14 @@ Mercurizer is a Sodium addon for Fabric that makes Minecraft run smoother on low
 - **Benchmark on first start.** Measures your CPU's chunk building speed and your GPU's upload speed and delay, then sets the values below from that, so you don't have to tune anything by hand. You can re-run it or override any value in the config.
 - **Chunk upload tuning.** Sets how much of each frame may be spent uploading chunks, with a minimum per frame, instead of Sodium's fixed defaults. Lowers it while frame times are worse than usual, halves it for two seconds after a sudden spike, uses a smaller share with VSync on, and adjusts itself after 30 seconds of play. Meant for smoother frame times while chunks load, its effect alone was too small to measure on the devices tested so far.
 - **Chunk builder threads.** Uses half of your CPU threads for building chunk meshes (fewer on phones and on the safe staging path), so the game itself keeps CPU time while chunks load.
-- **Texture animation.** Water, lava and fire pause their animation on frames slower than a set limit, which saves CPU time on slow frames. Off unless you set a limit, except on the safe staging path where it starts below 30 FPS.
-- **Distance meshing.** Merges identical block faces of far terrain into bigger ones. Close chunks stay untouched. Measured: 23 to 31% fewer triangles, which also means less chunk geometry in GPU memory, and more FPS on weak GPUs: about 18% while flying on an Intel UHD, about 26% on a Mali-G77 phone. Fast GPUs like a GTX 1650 or RTX 5070 gained nothing, so it only turns on where it helps, and it is off while a shader pack is in use.
+- **Texture animation.** Animated textures like water, lava and fire pause on frames slower than a limit, meant to save CPU time on slow frames. The benchmark sets the limit from your CPU speed: 16 ms on slow CPUs, 22 ms on medium ones, none on fast ones. On the safe staging path it is 33 ms (below 30 FPS). You can set your own limit in the config. No test so far has shown a measurable gain from it.
+- **Distance meshing.** Merges identical block faces of far terrain into bigger ones. Close chunks stay untouched. Measured: 23 to 31% fewer triangles, which also means less chunk geometry in GPU memory, and more FPS on weak GPUs: about 18% while flying on an Intel UHD 630 on the charger (on battery the gain was gone), about 26% on a Mali-G77 phone. Fast GPUs like a GTX 1650 or RTX 5070 gained nothing, so it only turns on where it helps, and it is off while a shader pack is in use.
 - **Safe staging path.** A slower but safer upload path for old Intel GPUs and AMD drivers that crash with the fast one, turned on automatically where needed. Its point is no crashes, not more FPS.
 - **Integrated GPU warning.** Tells you when Minecraft runs on the integrated GPU of a PC that has a dedicated one, and how to switch.
 - **Bottleneck tip.** Checks whether the CPU or the GPU limits your FPS and suggests which setting to lower.
 - **Stutter analysis.** Detects stutters and guesses the cause (garbage collection, memory, chunks, light, server), shown in F3.
 
-Measured with everything together on a Samsung S20+ (Mali-G77): about 25 to 30% more FPS while flying, 60 to 80% better 1% lows and about 4 spikes per run instead of 11 to 19, against Sodium alone. On fast desktop GPUs the same code differs by up to 14% between runs, which is as big as the difference to Sodium alone, so there is no clear gain there yet.
+Measured with everything together on a Samsung S20+ (Mali-G77): about 23 to 30% more FPS while flying, about 60% better 1% lows and about 4 spikes per run instead of 11 to 31, against Sodium alone. On fast desktop GPUs the same code differs by up to 14% between runs, which is as big as the difference to Sodium alone, so there is no clear gain there yet.
 
 Every supported Minecraft version has the same features, on OpenGL and, from 26.2 on, on Vulkan.
 
@@ -56,7 +56,7 @@ Environment variables for test runs: `MERCURIZER_COMPARE_AUTOSTART` starts the t
 
 - Two warm-up rounds load the route and the jump target and don't count.
 - Each other round is either full Mercurizer or full Mercurizer with one thing changed. Full rounds sit between the changed ones, so every change is compared with the rounds right next to it.
-- Changes: Sodium alone, meshing on or off, Sodium's upload limits, upload held at the measured value, Sodium's chunk threads, all textures animated, Sodium's sorting, the safe staging path, and with meshing on far merging, merging distance, merging while chunks load and every section merged. Only changes that do something on that device and Minecraft version are run.
+- Changes: Sodium alone, meshing on or off, Sodium's upload limits, upload held at the measured value, Sodium's chunk threads, more chunk threads, all textures animated, Sodium's sorting, the safe staging path, and with meshing on far merging, merging distance, merging while chunks load and every section merged. Only changes that do something on that device and Minecraft version are run.
 - A round stands still 10 seconds, takes a screenshot, flies 20 seconds, hovers 10 seconds, then jumps 800 blocks and measures how fast the view fills.
 
 The test protects its own numbers:
