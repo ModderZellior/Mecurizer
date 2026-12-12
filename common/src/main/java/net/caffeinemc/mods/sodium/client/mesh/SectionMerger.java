@@ -143,7 +143,7 @@ public final class SectionMerger {
             shades[c] = Float.floatToIntBits(v.ao);
         }
         int code = 1 + size * 8 + model.transform()[face];
-        Appearance look = new Appearance(target, Quads.sprite(shape), face, model.transform()[face], model.log2W()[face], model.log2H()[face],
+        Appearance look = look(0, target, Quads.sprite(shape), face, model.transform()[face], model.log2W()[face], model.log2H()[face],
                 fast ? 0 : Shade.color(colors[0], step), fast ? 0 : Shade.light(lights[0], step),
                 fast ? 0 : Shade.ao(Float.intBitsToFloat(shades[0]), step), material | (code << MATERIAL_SHIFT));
         merger.add(index, look, shape, colors, lights, shades);
@@ -153,13 +153,30 @@ public final class SectionMerger {
                 // exact merging would have left this unevenly lit face alone
                 fastDiffers = true;
             } else {
-                Appearance exactLook = fast ? new Appearance(target, Quads.sprite(shape), face, model.transform()[face], model.log2W()[face], model.log2H()[face],
+                Appearance exactLook = fast ? look(1, target, Quads.sprite(shape), face, model.transform()[face], model.log2W()[face], model.log2H()[face],
                         Shade.color(colors[0], 1), Shade.light(lights[0], 1), Shade.ao(Float.intBitsToFloat(shades[0]), 1),
                         material | (code << MATERIAL_SHIFT)) : look;
                 exactMerger.add(index, exactLook, shape, colors, lights, shades);
             }
         }
         return true;
+    }
+
+    // the last look per merger and side, handed out again while the next face looks the same
+    private final Appearance[] recent = new Appearance[12];
+
+    private Appearance look(int merger, Object target, TextureAtlasSprite sprite, int face, int transform, int log2W, int log2H,
+            int color, int light, int shade, int material) {
+        int slot = merger * 6 + face;
+        Appearance last = recent[slot];
+        if (last != null && last.target() == target && last.sprite() == sprite && last.transform() == transform
+                && last.log2W() == log2W && last.log2H() == log2H && last.color() == color && last.light() == light
+                && last.shade() == shade && last.material() == material) {
+            return last;
+        }
+        Appearance look = new Appearance(target, sprite, face, transform, log2W, log2H, color, light, shade, material);
+        recent[slot] = look;
+        return look;
     }
 
     public void finish() {
