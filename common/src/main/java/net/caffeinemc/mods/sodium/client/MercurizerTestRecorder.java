@@ -4,6 +4,7 @@ import net.caffeinemc.mods.sodium.client.mesh.MercurizerMeshing;
 import net.caffeinemc.mods.sodium.client.mesh.MergeStats;
 import net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugFact;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -97,10 +98,23 @@ public final class MercurizerTestRecorder {
                 MercurizerStutterAnalyzer.getLastCause() != null ? MercurizerStutterAnalyzer.getLastCause().name() : "none"));
     }
 
+    // Sodium hands out debug facts now; rebuild the old "C: visible/total" text from them
+    public static String chunksText(SodiumWorldRenderer renderer) {
+        StringBuilder sb = new StringBuilder();
+        renderer.getChunksDebugString((key, fact) -> {
+            if (key.equals("Chunk Sections")) {
+                DebugFact f = new DebugFact();
+                fact.accept(f);
+                sb.append("C: ").append(f.result().getString().replace(" ", ""));
+            }
+        });
+        return sb.toString();
+    }
+
     private static String visibleSections() {
         SodiumWorldRenderer renderer = SodiumWorldRenderer.instanceNullable();
         if (renderer == null) return "?";
-        String text = renderer.getChunksDebugString();
+        String text = chunksText(renderer);
         int start = text.indexOf("C: ");
         int end = start >= 0 ? text.indexOf('/', start) : -1;
         return start >= 0 && end > start ? text.substring(start + 3, end) : "?";

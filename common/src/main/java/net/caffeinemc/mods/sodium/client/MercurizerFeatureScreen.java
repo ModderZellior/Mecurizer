@@ -71,8 +71,8 @@ public class MercurizerFeatureScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFF55);
         graphics.text(this.font, "Runtime", this.leftX, this.topY - 11, 0xFFAAAAAA);
         int settingsY = this.topY + ROW_HEIGHT * 2 + 3;

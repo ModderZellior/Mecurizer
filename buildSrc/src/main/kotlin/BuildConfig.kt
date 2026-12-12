@@ -1,10 +1,10 @@
 import org.gradle.api.Project
 
 object BuildConfig {
-    val MINECRAFT_VERSION: String = "26.3"
-    val SODIUM_VERSION: String = "0.9.4-beta.2"
-    val FABRIC_LOADER_VERSION: String = "0.19.5"
-    val FABRIC_API_VERSION: String = "0.152.1+26.3"
+    val MINECRAFT_VERSION: String = "26.4"
+    val SODIUM_VERSION: String = "0.9.4"
+    val FABRIC_LOADER_VERSION: String = "0.20.1"
+    val FABRIC_API_VERSION: String = "0.169.2+26.4"
     val SUPPORT_FRAPI : Boolean = true
 
     val MOD_VERSION: String = "1.0"

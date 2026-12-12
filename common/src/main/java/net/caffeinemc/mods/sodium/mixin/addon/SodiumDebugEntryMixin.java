@@ -13,20 +13,32 @@ import net.caffeinemc.mods.sodium.client.MercurizerTuning;
 import net.caffeinemc.mods.sodium.client.MercurizerVulkanDeviceInfo;
 import net.caffeinemc.mods.sodium.client.MercurizerVulkanProbe;
 import net.caffeinemc.mods.sodium.client.gui.SodiumDebugEntry;
+import net.minecraft.client.gui.components.debug.DebugFact;
+import net.minecraft.client.gui.components.debug.DebugGroup;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
-import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+
+import java.util.function.Consumer;
 
 @Mixin(SodiumDebugEntry.class)
 public class SodiumDebugEntryMixin {
 
+    @ModifyArg(
+            method = "<clinit>",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/components/debug/DebugGroup$Builder;titled(Ljava/lang/String;)Lnet/minecraft/client/gui/components/debug/DebugGroup$Builder;"))
+    private static String renameGroup(String title) {
+        return "Sodium".equals(title) ? "Mercurizer" : title;
+    }
+
     @WrapOperation(
             method = "display",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;addToGroup(Lnet/minecraft/resources/Identifier;Ljava/lang/String;)V"))
-    private void addMercurizerDebugInfo(DebugScreenDisplayer displayer, Identifier group, String text, Operation<Void> original) {
-        original.call(displayer, group, text.replace("Sodium Renderer", "Mercurizer Renderer"));
+                    target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;addFactToGroup(Lnet/minecraft/client/gui/components/debug/DebugGroup;Ljava/lang/String;Ljava/util/function/Consumer;)V"))
+    private void addMercurizerDebugInfo(DebugScreenDisplayer displayer, DebugGroup group, String key, Consumer<DebugFact> fact, Operation<Void> original) {
+        original.call(displayer, group, key, fact);
 
         MercurizerCapabilities caps = MercurizerCapabilities.getCached();
         MercurizerBenchmarkResult result = MercurizerTuning.getLastResult();

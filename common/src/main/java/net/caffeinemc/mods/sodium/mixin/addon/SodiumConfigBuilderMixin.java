@@ -13,6 +13,6 @@ public class SodiumConfigBuilderMixin {
 
     @Inject(method = "registerIcon", at = @At("HEAD"))
     private static void registerMercurizerIcon(TextureManager textureManager, CallbackInfo ci) {
-        textureManager.registerAndLoad(MercurizerConfigIcon.ID, new MercurizerConfigIcon());
+        textureManager.registerProvider(MercurizerConfigIcon.ID, new MercurizerConfigIcon());
     }
 }

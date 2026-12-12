@@ -1,6 +1,6 @@
-plugins {
+﻿plugins {
     id("multiloader-platform")
-    id("net.fabricmc.fabric-loom") version ("1.16.1")
+    id("net.fabricmc.fabric-loom") version ("1.19.7")
 }
 
 base {
@@ -46,10 +46,9 @@ loom {
         named("client") {
             client()
             configName = "Fabric/Client"
-            appendProjectPathToConfigName = false
             ideConfigGenerated(true)
             runDir("run")
-            // Same stack settings the vanilla launcher uses for 26.3 (SDL needs the extra room)
+            // Same stack settings the vanilla launcher uses for 26.3+ (SDL needs the extra room)
             vmArgs("-Xss1M", "-XX:StackShadowPages=32")
         }
     }
