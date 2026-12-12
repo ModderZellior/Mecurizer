@@ -1,0 +1,56 @@
+package dev.edonme.mercurizer.mixin.addon;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.mojang.renderpearl.api.device.GpuSurface;
+import dev.edonme.mercurizer.client.MercurizerBottleneck;
+import dev.edonme.mercurizer.client.MercurizerMobile;
+import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
+import dev.edonme.mercurizer.client.MercurizerTestHooks;
+import dev.edonme.mercurizer.client.MercurizerTestRecorder;
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Minecraft.class)
+public class MercurizerMinecraftMixin {
+    @Unique
+    private long lastFrameStart = 0;
+
+    @Inject(method = "runTick", at = @At("HEAD"))
+    private void preRender(boolean tick, CallbackInfo ci) {
+        long now = System.nanoTime();
+        if (this.lastFrameStart != 0) {
+            long frameNs = now - this.lastFrameStart;
+            MercurizerStutterAnalyzer.onFrameFinished(frameNs);
+            MercurizerBottleneck.onFrameFinished(frameNs);
+            MercurizerTestRecorder.onFrameFinished(frameNs);
+            MercurizerTestHooks.onFrame(frameNs);
+            MercurizerMobile.onFrame(Minecraft.getInstance());
+        }
+        this.lastFrameStart = now;
+        MercurizerStutterAnalyzer.beginFrame();
+        MercurizerBottleneck.beginFrameGpu();
+    }
+
+    @Inject(method = "renderFrame", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;submit()V"))
+    private void markFrameEnd(boolean advanceGameTime, CallbackInfo ci) {
+        MercurizerBottleneck.endFrameGpu();
+    }
+
+    @WrapOperation(method = "renderFrame", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/renderpearl/api/device/GpuSurface;present()V"))
+    private void timeSwap(GpuSurface surface, Operation<Void> original) {
+        long start = System.nanoTime();
+        original.call(surface);
+        MercurizerBottleneck.recordSwap(System.nanoTime() - start);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void tickTestTools(CallbackInfo ci) {
+        MercurizerTestHooks.onTick();
+    }
+}
