@@ -89,9 +89,16 @@ public final class MercurizerCapabilities {
         return cached;
     }
 
-    public static void clearCache() { cached = null; }
+    public static void clearCache() { cached = null; MercurizerMobile.forgetGpu(); }
+
+    private Boolean integrated;
 
     public boolean isIntegratedGpu() {
+        if (integrated == null) integrated = detectIntegrated();
+        return integrated;
+    }
+
+    private boolean detectIntegrated() {
         // phone GPUs share memory with the CPU and are much slower than desktop cards, so they count as integrated
         if (MercurizerMobile.isMobileGpu(renderer, vendor, version)) return true;
         String r = renderer.toLowerCase();
