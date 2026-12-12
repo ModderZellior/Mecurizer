@@ -5,12 +5,6 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
 
-/**
- * Tells apart CPU and GPU bound play. The main signal is how long the GPU sits idle between frames, read from
- * timestamps the GPU writes at the start and end of every frame: a GPU that is the bottleneck starts the next
- * frame the moment it finishes the last one, a GPU that waits on the CPU has gaps. The time the buffer swap
- * blocks is kept as a second opinion, it works on NVIDIA but Intel drivers don't block there.
- */
 public final class MercurizerBottleneck {
     public enum Kind { UNKNOWN, CPU, GPU, BALANCED, VSYNC, LIMIT }
 
@@ -19,14 +13,11 @@ public final class MercurizerBottleneck {
     private static final double CPU_IDLE = 0.35;
     private static final double GPU_SWAP_SHARE = 0.25;
     private static final double CPU_SWAP_SHARE = 0.08;
-    // the Max Framerate slider's "unlimited" position
     private static final int UNLIMITED_FPS = 260;
 
-    // results are read a few frames late so asking for them never stalls the pipeline
     private static final int SLOTS = 8;
     private static final int LAG = 4;
 
-    // nobody needs this every frame, so outside tests it only looks for a moment twice a minute
     private static final int MEASURE_FRAMES = WINDOW * 2;
     private static final long MEASURE_INTERVAL_NS = 30_000_000_000L;
     private static int measureFramesLeft = 0;
@@ -44,11 +35,9 @@ public final class MercurizerBottleneck {
     private static boolean[] issued;
     private static long gpuFrame = 0;
     private static boolean timersFailed = false;
-    // a driver that never finishes a timestamp doesn't really support them, whatever it reports
     private static final int MAX_UNANSWERED = 600;
     private static int unanswered = 0;
     private static long answered = 0;
-    // the capabilities can show up between the start and the end of a frame, a lone end timestamp is no frame
     private static boolean startWritten = false;
     private static long idleSum = 0, spanSum = 0;
     private static int gpuSamples = 0;
@@ -101,7 +90,6 @@ public final class MercurizerBottleneck {
 
     private static boolean timersReady() {
         if (timersFailed) return false;
-        // translation layers on phones often lack timer queries; the swap time has to do there
         MercurizerCapabilities caps = MercurizerCapabilities.getCached();
         if (caps == null || !caps.hasTimerQuery) return false;
         if (startQueries == null) {
@@ -111,7 +99,6 @@ public final class MercurizerBottleneck {
                 issued = new boolean[SLOTS];
                 GL15.glGenQueries(startQueries);
                 GL15.glGenQueries(endQueries);
-                // some translation layers list timer queries but reject timestamps, then every frame would add an error
                 for (int i = 0; i < 16 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) { }
                 GL33.glQueryCounter(startQueries[0], GL33.GL_TIMESTAMP);
                 if (GL11.glGetError() != GL11.GL_NO_ERROR) {
@@ -126,7 +113,6 @@ public final class MercurizerBottleneck {
         return true;
     }
 
-    // idle time between the end of one old frame and the start of the next one
     private static void readOldFrame() {
         if (gpuFrame < LAG + 1) return;
         int a = (int) ((gpuFrame - LAG - 1) % SLOTS);
@@ -215,9 +201,6 @@ public final class MercurizerBottleneck {
         return swapShare;
     }
 
-    /**
-     * @return share of time the GPU sat idle between frames, or -1 when timer queries aren't available
-     */
     public static double getGpuIdle() {
         return gpuIdle;
     }

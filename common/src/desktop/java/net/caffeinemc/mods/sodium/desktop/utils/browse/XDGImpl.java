@@ -19,7 +19,7 @@ class XDGImpl implements BrowseUrlHandler {
         try {
             int result = process.waitFor();
 
-            if (result != 0 /* success */) {
+            if (result != 0) {
                 throw new IOException("xdg-open exited with code: %d".formatted(result));
             }
         } catch (InterruptedException e) {

@@ -13,16 +13,10 @@ public class User32 {
     private static final long PFN_MessageBoxIndirectW = apiGetFunctionAddress(LIBRARY, "MessageBoxIndirectW");
     private static final long PFN_GetKeyboardLayout = apiGetFunctionAddress(LIBRARY, "GetKeyboardLayout");
 
-    /**
-     * @see <a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-messageboxw>Winuser.h Documentation</a>
-     */
     public static void callMessageBoxIndirectW(MsgBoxParamSw params) {
         JNI.callPI(params.address(), PFN_MessageBoxIndirectW);
     }
 
-    /**
-     * @see <a href="https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getkeyboardlayout">Winuser.h Documentation</a>
-     */
     public static long callGetKeyboardLayout(int threadId) {
         return JNI.callPP(threadId, PFN_GetKeyboardLayout);
     }

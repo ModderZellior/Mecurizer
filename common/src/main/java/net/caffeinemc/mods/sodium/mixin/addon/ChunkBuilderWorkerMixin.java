@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder$WorkerRunnable")
 public class ChunkBuilderWorkerMixin {
-
     @WrapOperation(
             method = "run",
             at = @At(value = "INVOKE",
