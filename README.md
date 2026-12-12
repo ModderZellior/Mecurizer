@@ -16,13 +16,29 @@ Mercurizer is a Sodium addon for Fabric that makes Minecraft run smoother on low
 - **Bottleneck tip.** Checks whether the CPU or the GPU limits your FPS and suggests which setting to lower.
 - **Stutter analysis.** Detects stutters and guesses the cause (garbage collection, memory, chunks, light, server), shown in F3.
 
-Measured with everything together on a Samsung S20+ (Mali-G77): about 23 to 30% more FPS while flying, about 60% better 1% lows and about 4 spikes per run instead of 11 to 31, against Sodium alone. On fast desktop GPUs the same code differs by up to 14% between runs, which is as big as the difference to Sodium alone, so there is no clear gain there yet.
+## Results
+
+Sodium alone → Sodium with Mercurizer on a new world with the seed `mercurizer`. On each device both sides ran with the same settings, but the devices differ: the phone ran at render distance 8, the PCs at 16, each at its own resolution, so the rows can't be compared with each other. Triangles are everything drawn in view, close chunks included.
+
+The numbers differ with the terrain: flat ground, sand and water merge well, mountains, caves and forests less. Other worlds, spots and render distances give other results.
+
+| Device | GPU | Resolution, render distance | FPS standing | FPS flying | 1% low flying | Triangles |
+| --- | --- | --- | --- | --- | --- | --- |
+| Samsung S20+ | Mali-G77 | 2400x1080, 8 | 57 → 62 (+10%) | 76 → 98 (+30%) | 14 → 23 (+58%) | 293,100 → 241,992 (-17%) |
+| Desktop | RTX 5070 | 2560x1440, 16 | 890 → 883 (-1%) | 798 → 803 (+1%) | 310 → 320 (+3%) | 827,412 → 726,528 (-12%) |
+| Laptop | Intel UHD 630 | 1920x1080, 16 | 137 → 146 (+6%) | 105 → 111 (+5%) | 33 → 37 (+11%) | 1,019,176 → 892,840 (-12%) |
+| Desktop | GTX 1650 | – | – | no clear gain | – | – |
+
+On the S20+ there were also about 4 spikes per run instead of 31. The UHD 630 laptop was on the charger. For the GTX 1650 only the result was kept, not the full numbers. On fast GPUs single runs differ by up to 14%, so small differences there are noise.
+
+Memory: fewer triangles means less chunk geometry in GPU memory. How many MB of RAM or VRAM that saves has not been measured yet.
 
 Every supported Minecraft version has the same features, on OpenGL and, from 26.2 on, on Vulkan.
 
 ## Credits
 
 - Mercurizer authors: Zellior and pxdritz ([Edonme](https://edonme.dev/))
+- Mercurizer is an addon for [Sodium](https://github.com/CaffeineMC/sodium) by CaffeineMC. A few files are based on Sodium and stay under Sodium's license, see [LICENSE-SODIUM.md](LICENSE-SODIUM.md).
 
 ## Building
 
