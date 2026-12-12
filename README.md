@@ -22,11 +22,11 @@ Sodium alone → Sodium with Mercurizer on a new world with the seed `mercurizer
 
 The numbers differ with the terrain: flat ground, sand and water merge well, mountains, caves and forests less. Other worlds, spots and render distances give other results.
 
-| Device | GPU | Resolution, render distance | FPS standing | FPS flying | 1% low flying | Spikes per run | Triangles |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Samsung S20+ | Mali-G77 | 2400x1080, 8 | 57 → 62 (+10%) | 76 → 98 (+30%) | 14 → 23 (+58%) | 31 → 4 | 293,100 → 241,992 (-17%) |
-| Desktop | RTX 5070 | 2560x1440, 16 | 890 → 883 (-1%) | 798 → 803 (+1%) | 310 → 320 (+3%) | 0 → 0 | 827,412 → 726,528 (-12%) |
-| Laptop | Intel UHD 630 | 1920x1080, 16 | 137 → 146 (+6%) | 105 → 111 (+5%) | 33 → 37 (+11%) | 5 → 3 | 1,019,176 → 892,840 (-12%) |
+| Device | CPU | GPU | RAM for Minecraft | Resolution, render distance | FPS standing | FPS flying | 1% low flying | Spikes per run | Triangles |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Samsung S20+ | Exynos 990 | Mali-G77 | 2 GB | 2400x1080, 8 | 57 → 62 (+10%) | 76 → 98 (+30%) | 14 → 23 (+58%) | 31 → 4 | 293,100 → 241,992 (-17%) |
+| Desktop | Ryzen 7 5800X3D | RTX 5070 | 8 GB | 2560x1440, 16 | 890 → 883 (-1%) | 798 → 803 (+1%) | 310 → 320 (+3%) | 0 → 0 | 827,412 → 726,528 (-12%) |
+| Laptop | Intel i7-10750H | Intel UHD 630 | 8 GB | 1920x1080, 16 | 137 → 146 (+6%) | 105 → 111 (+5%) | 33 → 37 (+11%) | 5 → 3 | 1,019,176 → 892,840 (-12%) |
 
 The UHD 630 laptop was on the charger. On fast GPUs single runs differ by up to 14%, so small differences there are noise.
 
