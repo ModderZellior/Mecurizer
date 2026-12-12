@@ -1,6 +1,8 @@
 package dev.edonme.mercurizer.client.mesh;
 
 import dev.edonme.mercurizer.client.MercurizerMobile;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +37,7 @@ public final class MergeShaderPatch {
     }
 
     private static String vertex(String src) {
+        scanLocations(src, "out");
         String decl = "flat out uint v_Material;";
         String assign = "v_Material = _material_params;";
         String positionLine = "vec3 position = _vert_position + translation;";
@@ -63,6 +66,7 @@ public final class MergeShaderPatch {
     }
 
     private static String fragment(String src) {
+        scanLocations(src, "in");
         String decl = "flat in uint v_Material;";
         String main = "void main() {";
         boolean modern = src.contains(MODERN_SAMPLE);
@@ -88,11 +92,30 @@ public final class MergeShaderPatch {
                         + vanillaSample + ";");
     }
 
-    private static String location(String src, int index) {
-        return src.contains("layout(location = ") ? "layout(location = " + (FIRST_FREE_LOCATION + index) + ") " : "";
+    private static final Pattern VARYING_LOCATION = Pattern.compile(
+            "layout\\s*\\(\\s*location\\s*=\\s*(\\d+)\\s*\\)\\s*(?:flat\\s+|smooth\\s+|noperspective\\s+)*(in|out)\\s+(\\w+)\\s+(\\w+)");
+
+    private static volatile int firstFree = 4;
+
+    private static void scanLocations(String src, String direction) {
+        firstFree = Math.max(firstFree, firstFreeLocation(src, direction));
     }
 
-    private static final int FIRST_FREE_LOCATION = 4;
+    private static String location(String src, int index) {
+        if (!src.contains("layout(location = ")) return "";
+        return "layout(location = " + (firstFree + index) + ") ";
+    }
+
+    private static int firstFreeLocation(String src, String direction) {
+        int free = 0;
+        Matcher m = VARYING_LOCATION.matcher(src);
+        while (m.find()) {
+            if (!m.group(2).equals(direction)) continue;
+            int slots = m.group(3).startsWith("mat4") ? 4 : m.group(3).startsWith("mat3") ? 3 : m.group(3).startsWith("mat2") ? 2 : 1;
+            free = Math.max(free, Integer.parseInt(m.group(1)) + slots);
+        }
+        return Math.max(free, 4);
+    }
 
     private static final String MODERN_SAMPLE = "vec4 color = u_UseRGSS ? sampleRGSS(u_BlockTex, v_TexCoord, u_TexelSize) : sampleNearest(u_BlockTex, v_TexCoord, u_TexelSize);";
     private static final String CLASSIC_SAMPLE = "vec4 color = texture(u_BlockTex, v_TexCoord, lodBias);";
