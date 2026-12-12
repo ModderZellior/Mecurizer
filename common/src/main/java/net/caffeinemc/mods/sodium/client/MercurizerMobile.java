@@ -56,10 +56,22 @@ public final class MercurizerMobile {
         return ANDROID;
     }
 
+    // asked every frame and for every section, while the GPU never changes once it's known
+    private static volatile Boolean mobileGpu;
+
+    static void forgetGpu() {
+        mobileGpu = null;
+    }
+
     public static boolean isMobile() {
         if (ANDROID) return true;
+        Boolean known = mobileGpu;
+        if (known != null) return known;
         MercurizerCapabilities caps = MercurizerCapabilities.getCached();
-        return caps != null && isMobileGpu(caps.renderer, caps.vendor, caps.version);
+        if (caps == null) return false;
+        boolean mobile = isMobileGpu(caps.renderer, caps.vendor, caps.version);
+        mobileGpu = mobile;
+        return mobile;
     }
 
     /**
