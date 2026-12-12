@@ -10,14 +10,9 @@ import java.security.CodeSource;
 import java.security.ProtectionDomain;
 import java.util.Locale;
 
-/**
- * Performs OpenGL driver validation before the game creates an OpenGL context. This runs during the earliest possible
- * opportunity at game startup, and uses a custom hardware prober to search for problematic drivers.
- */
 public class PreLaunchChecks {
     private static final Logger LOGGER = LoggerFactory.getLogger("Sodium-PreLaunchChecks");
 
-    // These version constants are inlined at compile time.
     private static final String REQUIRED_LWJGL_VERSION =
             Version.VERSION_MAJOR + "." + Version.VERSION_MINOR + "." + Version.VERSION_REVISION;
 
@@ -31,7 +26,6 @@ public class PreLaunchChecks {
         if (isUsingKnownCompatibleLwjglVersion()) {
             return;
         }
-
 
         String launcher = getLauncherBrand();
         String codeSource = getLwjglCodeSource();
@@ -141,8 +135,6 @@ public class PreLaunchChecks {
     private static String getLauncherBrand() {
         String brand = System.getProperty("minecraft.launcher.brand", "unknown");
         if (brand.equals("unknown")) {
-            // Lunar Client uses a custom set of launch arguments
-            // which don't include minecraft.launcher.brand
             if (isClassLoaded("com.moonsworth.lunar.genesis.Genesis")) {
                 return "Lunar Client";
             } else if (System.getProperty("lunar.webosr.url") != null) {

@@ -9,9 +9,7 @@ public final class MercurizerRuntimePolicy {
             : DETECTED_SAFE_STAGING_PATH;
 
     private static volatile int defaultChunkWorkerCount = -1;
-    // set by the comparison test: every hook then gives Sodium its own values, as if Mercurizer weren't installed
     private static volatile boolean stockSodium = false;
-    // set by the full test to hand single features back to Sodium, or hold them still, one at a time
     public static final int SODIUM_UPLOAD_SHARE = 1, SODIUM_MIN_BUDGET = 2, HELD_UPLOAD = 4, SODIUM_CHUNK_THREADS = 8,
             SODIUM_TEXTURES = 16, SODIUM_SORTING = 32, SAFE_PATH_OFF = 64;
     private static volatile int testChanges = 0;
@@ -40,7 +38,6 @@ public final class MercurizerRuntimePolicy {
         stockSodium = stock;
     }
 
-    // the Sodium rounds and the test round without it run the normal path even where the safe one was picked
     private static boolean safePath() {
         return SAFE_STAGING_PATH && !stockSodium && (testChanges & SAFE_PATH_OFF) == 0;
     }
@@ -65,9 +62,6 @@ public final class MercurizerRuntimePolicy {
         testRunning = running;
     }
 
-    /**
-     * @return the thread count Sodium picked on its own the last time the renderer was built, or -1 before that
-     */
     public static int getSodiumChunkWorkerCount() {
         return sodiumChunkWorkerCount;
     }

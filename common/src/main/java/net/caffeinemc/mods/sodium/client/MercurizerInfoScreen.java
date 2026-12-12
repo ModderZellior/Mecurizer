@@ -59,7 +59,6 @@ public class MercurizerInfoScreen extends Screen {
         List<String> lines = buildLines();
         int needed = 0;
         for (String line : lines) needed += line.isEmpty() ? 4 : 10;
-        // too tall for one column on small windows, so the second half moves to the right instead of under the buttons
         int split = needed > bottom - y ? lines.indexOf("§Active Tuning") : -1;
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);

@@ -4,18 +4,12 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import org.joml.Vector3fc;
 
-/**
- * Checks on a quad a renderer produced for a captured block. Coordinates are section local.
- */
 final class FaceCheck {
     private static final float EPS = 1e-4f;
 
     private FaceCheck() {
     }
 
-    /**
-     * Which side of the block at (x, y, z) the quad lies on, or -1 if it's somewhere inside.
-     */
     static int faceOf(float[] xs, float[] ys, float[] zs, int x, int y, int z) {
         if (same(ys, y)) return Faces.DOWN;
         if (same(ys, y + 1)) return Faces.UP;
@@ -26,10 +20,6 @@ final class FaceCheck {
         return -1;
     }
 
-    /**
-     * Finds, for each corner of the model's quad, the recorded vertex at the same spot (renderers may rotate the
-     * vertex order). Fills order[corner] = recorded index and returns false if a corner has no match.
-     */
     static boolean cornerOrder(BakedQuad shape, float[] xs, float[] ys, float[] zs, int x, int y, int z, int[] order) {
         for (int i = 0; i < 4; i++) {
             Vector3fc c = Quads.position(shape, i);
@@ -54,11 +44,6 @@ final class FaceCheck {
         return true;
     }
 
-    /**
-     * Guards against renderers or mods that swap textures per block (connected textures and the like):
-     * the face only counts as the model's face if it shows the model's sprite the way the model lays it out.
-     * Faces with random variants may use any layout of the sprite.
-     */
     static boolean matchesModel(float[] us, float[] vs, CubeModel model, int face) {
         BakedQuad quad = model.faces()[face][0];
         TextureAtlasSprite sprite = Quads.sprite(quad);

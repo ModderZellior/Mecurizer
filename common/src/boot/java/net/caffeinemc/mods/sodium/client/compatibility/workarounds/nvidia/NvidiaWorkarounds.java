@@ -26,13 +26,7 @@ public class NvidiaWorkarounds {
                 .anyMatch(adapter -> adapter.vendor() == GraphicsAdapterVendor.NVIDIA);
     }
 
-    // https://github.com/CaffeineMC/sodium/issues/1486
-    // The way which NVIDIA tries to detect the Minecraft process could not be circumvented until fairly recently
-    // So we require that an up-to-date graphics driver is installed so that our workarounds can disable the Threaded
-    // Optimizations driver hack.
     public static @Nullable WindowsFileVersion findNvidiaDriverMatchingBug1486() {
-        // The Linux driver has two separate branches which have overlapping version numbers, despite also having
-        // different feature sets. As a result, we can't reliably determine which Linux drivers are broken...
         if (OsUtils.getOs() != OperatingSystem.WIN) {
             return null;
         }
@@ -45,9 +39,7 @@ public class NvidiaWorkarounds {
             if (adapter instanceof D3DKMT.WDDMAdapterInfo wddmAdapterInfo) {
                 var driverVersion = wddmAdapterInfo.openglIcdVersion();
 
-                if (driverVersion.z() == 15) { // Only match 5XX.XX drivers
-                    // Broken in x.y.15.2647 (526.47)
-                    // Fixed in x.y.15.3623 (536.23)
+                if (driverVersion.z() == 15) {
                     if (driverVersion.w() >= 2647 && driverVersion.w() < 3623) {
                         return driverVersion;
                     }
@@ -59,9 +51,6 @@ public class NvidiaWorkarounds {
     }
 
     public static void applyEnvironmentChanges() {
-        // We can't know if the OpenGL context will actually be initialized using the NVIDIA ICD, but we need to
-        // modify the process environment *now* otherwise the driver will initialize with bad settings. For non-NVIDIA
-        // drivers, these workarounds are not likely to cause issues.
         if (!isNvidiaGraphicsCardPresent()) {
             return;
         }
@@ -80,17 +69,11 @@ public class NvidiaWorkarounds {
         }
     }
 
-
     private static void applyEnvironmentChanges$Windows() {
-        // The NVIDIA drivers rely on parsing the command line arguments to detect Minecraft. We need to
-        // make sure that it detects the game so that *some* important optimizations are applied. Later,
-        // we will try to enable GL_DEBUG_OUTPUT_SYNCHRONOUS so that "Threaded Optimizations" cannot
-        // be enabled.
         WindowsCommandLine.setCommandLine("net.caffeinemc.sodium / net.minecraft.client.main.Main /");
     }
 
     private static void applyEnvironmentChanges$Linux() {
-        // Unlike Windows, we can just request that it not use threaded optimizations instead.
         Libc.setEnvironmentVariable("__GL_THREADED_OPTIMIZATIONS", "0");
     }
 
@@ -105,9 +88,6 @@ public class NvidiaWorkarounds {
     }
 
     public static void applyContextChanges(GlContextInfo context) {
-        // The context may not have been initialized with the NVIDIA ICD, even if we think there is an NVIDIA
-        // graphics adapter in use. Because enabling these workarounds have the potential to severely hurt performance
-        // on other drivers, make sure we exit now.
         if (GraphicsAdapterVendor.fromContext(context) != GraphicsAdapterVendor.NVIDIA) {
             return;
         }
@@ -122,9 +102,6 @@ public class NvidiaWorkarounds {
     }
 
     private static void applyContextChanges$Windows() {
-        // On Windows, the NVIDIA drivers do not have any environment variable to control whether
-        // "Threaded Optimizations" are enabled. But we can enable the "GL_DEBUG_OUTPUT_SYNCHRONOUS" option to
-        // achieve the same effect.
         var capabilities = GL.getCapabilities();
 
         if (capabilities.GL_KHR_debug) {

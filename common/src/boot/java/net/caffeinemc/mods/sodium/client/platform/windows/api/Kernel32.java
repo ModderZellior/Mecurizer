@@ -22,7 +22,6 @@ public class Kernel32 {
 
     private static final long PFN_GetModuleFileNameW;
 
-
     static {
         PFN_GetCommandLineW = APIUtil.apiGetFunctionAddress(LIBRARY, "GetCommandLineW");
         PFN_GetCommandLineA = APIUtil.apiGetFunctionAddress(LIBRARY, "GetCommandLineA");
@@ -83,7 +82,7 @@ public class Kernel32 {
                 var error = getLastError();
 
                 switch (error) {
-                    case 126 /* ERROR_MOD_NOT_FOUND */:
+                    case 126:
                         return MemoryUtil.NULL;
                     default:
                         throw new RuntimeException("GetModuleHandleEx failed, error=" + error);

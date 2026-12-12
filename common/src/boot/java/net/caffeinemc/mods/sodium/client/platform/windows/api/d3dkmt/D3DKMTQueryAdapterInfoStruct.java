@@ -11,13 +11,6 @@ import java.nio.ByteBuffer;
 import static org.lwjgl.system.MemoryUtil.memPutAddress;
 import static org.lwjgl.system.MemoryUtil.memPutInt;
 
-// https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/d3dkmthk/ns-d3dkmthk-_d3dkmt_queryadapterinfo
-// typedef struct _D3DKMT_QUERYADAPTERINFO {
-//     D3DKMT_HANDLE           hAdapter;
-//     KMTQUERYADAPTERINFOTYPE Type;
-//     VOID                    *pPrivateDriverData;
-//     UINT                    PrivateDriverDataSize;
-// } D3DKMT_QUERYADAPTERINFO;
 class D3DKMTQueryAdapterInfoStruct extends Struct<D3DKMTAdapterInfoStruct> {
     private static final int SIZEOF, ALIGNOF;
 

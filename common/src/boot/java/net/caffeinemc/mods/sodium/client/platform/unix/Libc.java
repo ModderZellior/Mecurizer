@@ -17,7 +17,7 @@ public class Libc {
             var nameBuf = stack.UTF8(name);
             var valueBuf = value != null ? stack.UTF8(value) : null;
 
-            JNI.callPPI(MemoryUtil.memAddress(nameBuf), MemoryUtil.memAddressSafe(valueBuf), 1 /* replace */, PFN_setenv);
+            JNI.callPPI(MemoryUtil.memAddress(nameBuf), MemoryUtil.memAddressSafe(valueBuf), 1, PFN_setenv);
         }
     }
 }
