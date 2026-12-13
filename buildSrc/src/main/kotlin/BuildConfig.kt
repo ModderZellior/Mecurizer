@@ -7,7 +7,7 @@ object BuildConfig {
     val FABRIC_API_VERSION: String = "0.169.2+26.4"
     val SUPPORT_FRAPI : Boolean = true
 
-    val MOD_VERSION: String = "1.0.1"
+    val MOD_VERSION: String = "1.0.2"
 
     val RELEASE_TAG: String = "mc$MINECRAFT_VERSION-$MOD_VERSION"
 

@@ -92,10 +92,12 @@ public final class MergeShaderPatch {
                         + vanillaSample + ";");
     }
 
+    private static final int FIRST_LOCATION = 8;
+
     private static final Pattern VARYING_LOCATION = Pattern.compile(
             "layout\\s*\\(\\s*location\\s*=\\s*(\\d+)\\s*\\)\\s*(?:flat\\s+|smooth\\s+|noperspective\\s+)*(in|out)\\s+(\\w+)\\s+(\\w+)");
 
-    private static volatile int firstFree = 4;
+    private static volatile int firstFree = FIRST_LOCATION;
 
     private static void scanLocations(String src, String direction) {
         firstFree = Math.max(firstFree, firstFreeLocation(src, direction));
@@ -114,7 +116,7 @@ public final class MergeShaderPatch {
             int slots = m.group(3).startsWith("mat4") ? 4 : m.group(3).startsWith("mat3") ? 3 : m.group(3).startsWith("mat2") ? 2 : 1;
             free = Math.max(free, Integer.parseInt(m.group(1)) + slots);
         }
-        return Math.max(free, 4);
+        return Math.max(free, FIRST_LOCATION);
     }
 
     private static final String MODERN_SAMPLE = "vec4 color = u_UseRGSS ? sampleRGSS(u_BlockTex, v_TexCoord, u_TexelSize) : sampleNearest(u_BlockTex, v_TexCoord, u_TexelSize);";
