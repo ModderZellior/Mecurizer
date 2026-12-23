@@ -68,14 +68,14 @@ Open the Mercurizer menu from the title screen or pause menu and press **Save re
 
 ## Testing
 
-Results from other devices help a lot. The jar in [`test-jar/`](test-jar/) flies a fixed route and compares Mercurizer with Sodium alone. It takes about 30 minutes.
+Results from other devices help a lot. The jar in [`test-jar/`](test-jar/) flies a fixed route and compares Mercurizer with Sodium alone. It takes about 20 minutes, longer on phones and slow PCs.
 
 1. Install it with the Sodium version from its file name, ideally without other mods. Plug in the charger and close other programs.
 2. On the title screen, open **Mercurizer Settings** and press **Run Mercurizer test**.
 3. Don't touch the game until chat says the test is finished.
 4. Send these from your Minecraft folder to Zellior on Discord: the `mercurizer-test-...txt` report and the screenshots folder next to it, zipped.
 
-To stop early, open the pause menu and go to **Mercurizer Settings**, **Config**, **More features...**, **Stop Mercurizer test**. Your settings are restored.
+To stop early, open the pause menu and go to **Mercurizer Settings**, **Stop Mercurizer test**. Your settings are restored.
 
 When you read a report, look at `NOISE` first: differences smaller than that mean nothing. `UNSURE` marks results that moved too much to trust.
 
