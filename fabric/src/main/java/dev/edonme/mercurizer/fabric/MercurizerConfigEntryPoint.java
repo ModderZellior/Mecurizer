@@ -34,7 +34,7 @@ public class MercurizerConfigEntryPoint implements ConfigEntryPoint {
             if (caps.totalVramMb > 0) {
                 addLabel(builder, hardwareGroup, "VRAM: " + caps.totalVramMb + " MB");
             }
-            addLabel(builder, hardwareGroup, "GPU type: " + (caps.isIntegratedGpu() ? "Integrated — for best performance, switch to your dedicated GPU" : "Dedicated"));
+            addLabel(builder, hardwareGroup, "GPU type: " + (caps.isIntegratedGpu() ? "Integrated, for best performance, switch to your dedicated GPU" : "Dedicated"));
 
             StringBuilder capStr = new StringBuilder();
             if (caps.hasDirectStateAccess) capStr.append("DSA ");
@@ -96,8 +96,8 @@ public class MercurizerConfigEntryPoint implements ConfigEntryPoint {
 
         boolean safePath = MercurizerRuntimePolicy.preferSafeStagingPath();
         addLabel(builder, statusGroup, "Safe staging path: " + (safePath
-                ? "Active — reduced memory pressure, limited parallelism"
-                : "Inactive — full performance mode"));
+                ? "Active, reduced memory pressure, limited parallelism"
+                : "Inactive, full performance mode"));
         addLabel(builder, statusGroup, "CPU/GPU frame sync: " + (safePath ? "Active" : "Inactive"));
         addLabel(builder, statusGroup, "RGSS: " + (safePath ? "Disabled (safe staging active)" : "Active"));
         addLabel(builder, statusGroup, "Texture animation throttle: Active");
