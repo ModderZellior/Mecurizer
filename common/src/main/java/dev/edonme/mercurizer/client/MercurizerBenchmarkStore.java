@@ -88,7 +88,7 @@ public final class MercurizerBenchmarkStore {
             if (w.history == null) w.history = new ArrayList<>();
             return w;
         } catch (Exception e) {
-            LOGGER.warn("[Mercurizer] Could not read benchmark.json — will re-run benchmark: {}", e.getMessage());
+            LOGGER.warn("[Mercurizer] Could not read benchmark.json, will re-run benchmark: {}", e.getMessage());
             return new HistoryWrapper();
         }
     }

@@ -5,6 +5,9 @@ import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
 import dev.edonme.mercurizer.client.MercurizerTuning;
 import dev.edonme.mercurizer.client.mesh.MercurizerMeshing;
+import dev.edonme.mercurizer.client.mesh.CubeModels;
+import dev.edonme.mercurizer.client.mesh.MergeStats;
+import dev.edonme.mercurizer.client.mesh.SectionMerger;
 import dev.edonme.mercurizer.client.mesh.MeshingDial;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
@@ -26,6 +29,16 @@ public class RenderSectionManagerMixin {
 
     @Unique
     private long updateStart;
+
+    // sodium can skip the other hook
+
+    @Inject(method = "destroy", at = @At("RETURN"))
+    private void forgetSections(CallbackInfo ci) {
+        CubeModels.clear();
+        MergeStats.clear();
+        SectionMerger.forgetAll();
+        MercurizerMeshing.forgetPending();
+    }
 
     @Inject(method = "updateChunks", at = @At("HEAD"))
     private void recordFrameTime(CallbackInfo ci) {
