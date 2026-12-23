@@ -5,10 +5,12 @@ import com.mojang.blaze3d.systems.GpuQueryPool;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.OptionalLong;
 
 public final class MercurizerBottleneck {
-    public enum Kind { UNKNOWN, CPU, GPU, BALANCED, VSYNC, LIMIT }
+    public enum Kind { UNKNOWN, CPU, GPU, BALANCED, VSYNC, LIMIT, CAPPED }
 
     private static final int WINDOW = 120;
     private static final double GPU_IDLE = 0.10;
@@ -16,6 +18,7 @@ public final class MercurizerBottleneck {
     private static final double GPU_SWAP_SHARE = 0.25;
     private static final double CPU_SWAP_SHARE = 0.08;
     private static final int UNLIMITED_FPS = 260;
+    private static final double STEADY_SPREAD = 0.03;
 
     private static final int SLOTS = 8;
     private static final int LAG = 4;
@@ -43,6 +46,8 @@ public final class MercurizerBottleneck {
     private static int gpuSamples = 0;
 
     private static Kind kind = Kind.UNKNOWN;
+    private static Kind candidate = Kind.UNKNOWN;
+    private static double cappedFps = 0;
     private static double swapShare = 0;
     private static double gpuIdle = -1;
 
@@ -159,23 +164,42 @@ public final class MercurizerBottleneck {
         gpuSamples = 0;
 
         double fps = count / (frames / 1_000_000_000.0);
+
+        double spread = spread();
         int limit = mc.getFramerateLimitTracker().getFramerateLimit();
         int refresh = mc.getWindow().getRefreshRate();
+        Kind next;
         if (Boolean.TRUE.equals(mc.options.enableVsync().get()) && refresh > 0 && fps >= refresh * 0.93) {
-            kind = Kind.VSYNC;
+            next = Kind.VSYNC;
         } else if (limit < UNLIMITED_FPS && fps >= limit * 0.93) {
-            kind = Kind.LIMIT;
+            next = Kind.LIMIT;
+        } else if (spread < STEADY_SPREAD && (gpuIdle < 0 || gpuIdle > GPU_IDLE)) {
+            next = Kind.CAPPED;
+            cappedFps = fps;
         } else if (gpuIdle >= 0) {
-            if (gpuIdle <= GPU_IDLE) kind = Kind.GPU;
-            else if (gpuIdle >= CPU_IDLE) kind = Kind.CPU;
-            else kind = Kind.BALANCED;
+            if (gpuIdle <= GPU_IDLE) next = Kind.GPU;
+            else if (gpuIdle >= CPU_IDLE) next = Kind.CPU;
+            else next = Kind.BALANCED;
         } else if (swapShare >= GPU_SWAP_SHARE) {
-            kind = Kind.GPU;
+            next = Kind.GPU;
         } else if (swapShare <= CPU_SWAP_SHARE) {
-            kind = Kind.CPU;
+            next = Kind.CPU;
         } else {
-            kind = Kind.BALANCED;
+            next = Kind.BALANCED;
         }
+        if (kind == Kind.UNKNOWN || next == candidate) kind = next;
+        candidate = next;
+        MercurizerRenderScale.onWindow(kind, fps, gpuIdle);
+        MercurizerCrowdLimit.onWindow(kind, fps);
+    }
+
+    private static double spread() {
+        long[] sorted = new long[count];
+        System.arraycopy(frameNs, 0, sorted, 0, count);
+        Arrays.sort(sorted);
+        long mid = sorted[count / 2];
+        if (mid <= 0) return 1;
+        return (double) (sorted[count * 9 / 10] - sorted[count / 10]) / mid;
     }
 
     public static void setAlwaysMeasure(boolean always) {
@@ -211,6 +235,7 @@ public final class MercurizerBottleneck {
             case BALANCED -> "CPU and graphics card about equally";
             case VSYNC -> "VSync (monitor refresh rate)";
             case LIMIT -> "frame rate limit (Max Framerate or AFK)";
+            case CAPPED -> String.format(Locale.ROOT, "a cap outside the game at %.0f FPS (driver, monitor or another mod)", cappedFps);
             default -> "not measured yet";
         };
     }

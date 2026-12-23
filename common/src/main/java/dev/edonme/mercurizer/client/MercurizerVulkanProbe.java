@@ -27,6 +27,10 @@ public final class MercurizerVulkanProbe {
         }
     }
 
+    static MercurizerVulkanDeviceInfo getCached() {
+        return cached;
+    }
+
     public static MercurizerVulkanDeviceInfo probe() {
         if (probed) return cached;
         probed = true;
