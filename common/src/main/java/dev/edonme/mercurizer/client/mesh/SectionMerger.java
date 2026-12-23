@@ -54,6 +54,8 @@ public final class SectionMerger {
 
     public static void forgetAll() {
         FAST_SECTIONS.clear();
+        DistantLeaves.thinned().clear();
+        DistantLeaves.whole().clear();
     }
 
     public void begin(SectionPos sectionPos) {
@@ -67,6 +69,7 @@ public final class SectionMerger {
         startNs = System.nanoTime();
         kept = 0;
         distance = MercurizerMeshing.distanceTo(sectionPos.x(), sectionPos.z());
+        DistantLeaves.get().begin(sectionPos, distance);
         MercurizerMeshing.Mode mode = MercurizerMeshing.modeFor(sectionPos);
         active = mode != MercurizerMeshing.Mode.OFF && MergeShaderPatch.patched() && !ShaderPacks.active();
         if (active && MercurizerMeshing.shouldDefer(section)) {
@@ -161,6 +164,7 @@ public final class SectionMerger {
     }
 
     public void finish() {
+        DistantLeaves.get().finish();
         if (faces == 0) {
             FAST_SECTIONS.remove(section);
         }

@@ -14,6 +14,6 @@ public class MercurizerFabricMod implements ClientModInitializer {
                 .getModContainer("sodium")
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
                 .orElse("not found");
-        LOGGER.info("[Mercurizer] Active — Sodium version: {}", sodiumVersion);
+        LOGGER.info("[Mercurizer] Active, Sodium version: {}", sodiumVersion);
     }
 }

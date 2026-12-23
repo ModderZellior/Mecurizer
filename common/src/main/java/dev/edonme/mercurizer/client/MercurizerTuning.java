@@ -80,7 +80,7 @@ public final class MercurizerTuning {
                 String.format("%.0f", chunkBw),
                 String.format("%.0f", result.cpuThroughputMOpsPerSec));
         if (result.isLowConfidence) {
-            LOGGER.warn("[Mercurizer]   Low-confidence benchmark (CoV {}) — tuning may be suboptimal",
+            LOGGER.warn("[Mercurizer]   Low-confidence benchmark (CoV {}), tuning may be suboptimal",
                     String.format("%.0f%%", result.benchmarkConfidenceScore * 100));
         }
     }
@@ -115,7 +115,7 @@ public final class MercurizerTuning {
         if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
 
         if (refinedFraction < uploadFraction * 0.70f) {
-            LOGGER.warn("[Mercurizer] Refinement skipped — refined fraction ({}) is >30% below benchmark ({}) — possible thermal throttle",
+            LOGGER.warn("[Mercurizer] Refinement skipped, refined fraction ({}) is >30% below benchmark ({}), possible thermal throttle",
                     String.format("%.2f%%", refinedFraction * 100),
                     String.format("%.2f%%", uploadFraction * 100));
             MercurizerFrameTracker.resetRefinementWindow();
