@@ -1,6 +1,5 @@
 package dev.edonme.mercurizer.client;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,38 +12,15 @@ public class MercurizerInfoScreen extends Screen {
     private final Screen returnScreen;
 
     public MercurizerInfoScreen(Screen returnScreen) {
-        super(Component.literal("Mercurizer"));
+        super(Component.literal("Mercurizer Details"));
         this.returnScreen = returnScreen;
     }
 
     @Override
     protected void init() {
-        int centerX = this.width / 2;
-        int bottomY = this.height - 30;
-
-        addRenderableWidget(Button.builder(
-                Component.literal("Re-run Benchmark"),
-                btn -> {
-                    MercurizerBenchmarkController.resetForRebenchmark();
-                    Minecraft.getInstance().setScreen(new MercurizerBenchmarkScreen(this.returnScreen));
-                })
-                .bounds(centerX - 155, bottomY, 100, 20)
+        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+                .bounds(this.width / 2 - 100, this.height - 28, 200, 20)
                 .build());
-
-        addRenderableWidget(Button.builder(
-                Component.literal("Config"),
-                btn -> Minecraft.getInstance().setScreen(new MercurizerConfigScreen(this)))
-                .bounds(centerX - 50, bottomY, 100, 20)
-                .build());
-
-        addRenderableWidget(Button.builder(
-                Component.literal("Close"), btn -> onClose())
-                .bounds(centerX + 55, bottomY, 100, 20)
-                .build());
-
-        if (MercurizerTesting.toolsVisible()) {
-            MercurizerTestHooks.addMenuButtons(this.returnScreen, centerX, bottomY - 24, this::addRenderableWidget);
-        }
     }
 
     @Override
@@ -56,11 +32,11 @@ public class MercurizerInfoScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
 
-        graphics.centeredText(this.font, "Mercurizer", this.width / 2, 12, 0xFFFFFF55);
+        graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFF55);
 
         int x = 20;
         int y = 30;
-        int bottom = this.height - 60;
+        int bottom = this.height - 36;
         List<String> lines = buildLines();
         int needed = 0;
         for (String line : lines) needed += line.isEmpty() ? 4 : 10;
@@ -148,7 +124,6 @@ public class MercurizerInfoScreen extends Screen {
         lines.add("§Optimisation Status");
         boolean safePath = MercurizerRuntimePolicy.preferSafeStagingPath();
         lines.add("Safe staging path: " + (safePath ? "Active" : "Inactive"));
-        lines.add("RGSS: " + (safePath ? "Disabled (safe staging active)" : "Active"));
         lines.add("Dynamic upload scaling: " + (MercurizerConfig.isEnabled(config.dynamicUploadScaling) ? "Active" : "Off (config)"));
         lines.add("Texture animation throttle: " + (texThresh == Long.MAX_VALUE ? "Off" : "Active"));
         MercurizerBenchmarkResult applied = MercurizerTuning.getLastResult();

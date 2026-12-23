@@ -38,6 +38,10 @@ public final class MercurizerConfig {
         public Boolean safeStagingPath;
         public Boolean stutterAnalysis;
         public Boolean distanceMeshing;
+        public Boolean renderScale;
+        public Boolean heatGuard;
+        public Boolean crowdLimit;
+        public Boolean distantLeaves;
 
         public boolean isEmpty() {
             return gpuLargeMBps == null && gpuSmallMBps == null && cpuScore == null && roundTripMs == null
@@ -45,7 +49,7 @@ public final class MercurizerConfig {
                     && dynamicUploadScaling == null && antiStutter == null && vsyncConservative == null
                     && adaptiveRefinement == null && chunkBuilderThreads == null && safeStagingPath == null
                     && stutterAnalysis == null
-                    && distanceMeshing == null;
+                    && distanceMeshing == null && renderScale == null && heatGuard == null && crowdLimit == null && distantLeaves == null;
         }
     }
 
