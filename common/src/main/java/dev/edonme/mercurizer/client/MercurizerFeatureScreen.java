@@ -81,12 +81,12 @@ public class MercurizerFeatureScreen extends Screen {
                 .build());
 
         if (MercurizerTesting.toolsVisible()) {
-            MercurizerTestHooks.addMenuButtons(this.returnScreen, this.width / 2, this.height - 74, this::addRenderableWidget);
+            MercurizerTestHooks.addMenuButtons(this.returnScreen, this.width / 2, this.height - 70, this::addRenderableWidget);
             addRenderableWidget(CycleButton.onOffBuilder(MercurizerTestRecorder.isRecording())
                     .withTooltip(v -> Tooltip.create(Component.literal("Writes FPS, what limits your PC and what Mercurizer is doing to mercurizer/test-report.txt every 5 seconds.")))
-                    .create(this.leftX, this.height - 52, this.columnWidth, 20, Component.literal("Record test data"),
+                    .create(this.leftX, this.height - 49, this.columnWidth, 20, Component.literal("Record test data"),
                             (button, value) -> MercurizerTestRecorder.setRecording(value)));
-            MercurizerTestHooks.addStopButton(this.rightX, this.height - 52, this::rebuildWidgets, this::addRenderableWidget);
+            MercurizerTestHooks.addStopButton(this.rightX, this.height - 49, this::rebuildWidgets, this::addRenderableWidget);
         }
 
         int third = (this.columnWidth * 2 - 10) / 3;
