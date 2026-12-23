@@ -12,7 +12,8 @@ public final class MergeShaderPatch {
     private static final String VERTEX = "blocks/block_layer_opaque.vsh";
     private static final String FRAGMENT = "blocks/block_layer_opaque.fsh";
 
-    private static volatile boolean vertexDone, fragmentDone;
+    private static volatile boolean vertexDone, fragmentDone, mipDone;
+    private static volatile boolean disabled;
 
     private MergeShaderPatch() {
     }
@@ -21,8 +22,19 @@ public final class MergeShaderPatch {
         return vertexDone && fragmentDone;
     }
 
+    public static boolean touched() {
+        return vertexDone || fragmentDone || mipDone;
+    }
+
+    public static void disable() {
+        disabled = true;
+        vertexDone = false;
+        fragmentDone = false;
+        mipDone = false;
+    }
+
     public static String patch(String path, String source) {
-        if ((path.endsWith(VERTEX) || path.endsWith(FRAGMENT)) && !MercurizerMobile.allowShaderPatch()) return source;
+        if ((path.endsWith(VERTEX) || path.endsWith(FRAGMENT)) && (disabled || !MercurizerMobile.allowShaderPatch())) return source;
         if (path.endsWith(VERTEX)) {
             String out = vertex(source);
             vertexDone = out != null;
@@ -31,9 +43,26 @@ public final class MergeShaderPatch {
         if (path.endsWith(FRAGMENT)) {
             String out = fragment(source);
             fragmentDone = out != null;
-            return out != null ? out : source;
+            return mipShift(out != null ? out : source);
         }
         return source;
+    }
+
+    private static final String LOD_BIAS = "u_MercurizerLodBias";
+
+    private static String mipShift(String src) {
+        int at = src.indexOf("uniform sampler2D u_BlockTex;");
+        if (at < 0 || src.contains(LOD_BIAS)) return src;
+        String out = src.substring(0, at) + "uniform float " + LOD_BIAS + ";\n" + src.substring(at);
+        String grad = " * exp2(" + LOD_BIAS + ");";
+        out = out.replace("dFdx(uv);", "dFdx(uv)" + grad)
+                .replace("dFdy(uv);", "dFdy(uv)" + grad)
+                .replace("dFdx(mergePlane(face, v_MergeLocal));", "dFdx(mergePlane(face, v_MergeLocal))" + grad)
+                .replace("dFdy(mergePlane(face, v_MergeLocal));", "dFdy(mergePlane(face, v_MergeLocal))" + grad)
+                .replace("texture(u_BlockTex, v_TexCoord, lodBias)", "texture(u_BlockTex, v_TexCoord, lodBias + " + LOD_BIAS + ")")
+                .replace("texture(u_BlockTex, v_TexCoord, v_MaterialMipBias)", "texture(u_BlockTex, v_TexCoord, v_MaterialMipBias + " + LOD_BIAS + ")");
+        mipDone = true;
+        return out;
     }
 
     private static String vertex(String src) {

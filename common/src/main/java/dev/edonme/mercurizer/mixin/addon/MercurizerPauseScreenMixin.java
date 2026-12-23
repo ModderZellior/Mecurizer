@@ -1,6 +1,6 @@
 package dev.edonme.mercurizer.mixin.addon;
 
-import dev.edonme.mercurizer.client.MercurizerInfoScreen;
+import dev.edonme.mercurizer.client.MercurizerFeatureScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.SpriteIconButton;
@@ -21,7 +21,7 @@ public abstract class MercurizerPauseScreenMixin extends Screen {
     private void addMercurizerButton(CallbackInfo ci) {
         Screen self = (Screen) (Object) this;
         SpriteIconButton btn = SpriteIconButton.builder(
-                Component.literal("Mercurizer Settings"), b -> Minecraft.getInstance().setScreen(new MercurizerInfoScreen(self)), true)
+                Component.literal("Mercurizer Settings"), b -> Minecraft.getInstance().setScreen(new MercurizerFeatureScreen(self)), true)
                 .sprite(ResourceLocation.fromNamespaceAndPath("mercurizer", "icon/mercurizer"), 15, 15)
                 .size(20, 20)
                 .build();
