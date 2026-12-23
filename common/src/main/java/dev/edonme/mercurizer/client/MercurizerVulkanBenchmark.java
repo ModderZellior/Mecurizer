@@ -182,7 +182,7 @@ public final class MercurizerVulkanBenchmark {
             }
 
             if (queryPool == VK_NULL_HANDLE) {
-                LOGGER.info("[Mercurizer] Vulkan GPU timestamps not supported — using wall-clock timing");
+                LOGGER.info("[Mercurizer] Vulkan GPU timestamps not supported, using wall-clock timing");
             }
 
             VkPhysicalDeviceMemoryProperties memProps = VkPhysicalDeviceMemoryProperties.calloc(stack);

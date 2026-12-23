@@ -1,5 +1,7 @@
 package dev.edonme.mercurizer.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -8,6 +10,7 @@ import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL43;
 
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public final class MercurizerCapabilities {
@@ -129,6 +132,7 @@ public final class MercurizerCapabilities {
         if (cached != null) return cached;
         synchronized (MercurizerCapabilities.class) {
             if (cached != null) return cached;
+            if (onVulkan()) return null;
             try {
                 GL.getCapabilities();
             } catch (IllegalStateException e) {
@@ -137,6 +141,15 @@ public final class MercurizerCapabilities {
             cached = probe();
         }
         return cached;
+    }
+
+    private static boolean onVulkan() {
+        try {
+            String backend = RenderSystem.getDevice().getDeviceInfo().backendName();
+            return backend != null && backend.toLowerCase(Locale.ROOT).contains("vulkan");
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private static MercurizerCapabilities probe() {

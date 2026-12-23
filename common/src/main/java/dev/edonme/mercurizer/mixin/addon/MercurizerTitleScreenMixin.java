@@ -6,7 +6,7 @@ import dev.edonme.mercurizer.client.MercurizerCapabilities;
 import dev.edonme.mercurizer.client.MercurizerIGpuWarningScreen;
 import dev.edonme.mercurizer.client.MercurizerVulkanDeviceInfo;
 import dev.edonme.mercurizer.client.MercurizerVulkanProbe;
-import dev.edonme.mercurizer.client.MercurizerInfoScreen;
+import dev.edonme.mercurizer.client.MercurizerFeatureScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.SpriteIconButton;
@@ -51,7 +51,7 @@ public abstract class MercurizerTitleScreenMixin extends Screen {
     private void addMercurizerButton(CallbackInfo ci) {
         Screen self = (Screen) (Object) this;
         SpriteIconButton btn = SpriteIconButton.builder(
-                Component.literal("Mercurizer Settings"), b -> Minecraft.getInstance().setScreenAndShow(new MercurizerInfoScreen(self)), true)
+                Component.literal("Mercurizer Settings"), b -> Minecraft.getInstance().setScreenAndShow(new MercurizerFeatureScreen(self)), true)
                 .sprite(Identifier.fromNamespaceAndPath("mercurizer", "icon/mercurizer"), 15, 15)
                 .size(20, 20)
                 .tooltip(Component.literal("Mercurizer"))

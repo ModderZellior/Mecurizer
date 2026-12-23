@@ -1,5 +1,8 @@
 package dev.edonme.mercurizer.client.mesh;
 
+import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
+import java.io.IOException;
 import dev.edonme.mercurizer.client.MercurizerMobile;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -12,7 +15,8 @@ public final class MergeShaderPatch {
     private static final String VERTEX = "blocks/block_layer_opaque.vsh";
     private static final String FRAGMENT = "blocks/block_layer_opaque.fsh";
 
-    private static volatile boolean vertexDone, fragmentDone;
+    private static volatile boolean vertexDone, fragmentDone, mipDone;
+    private static volatile boolean disabled;
 
     private MergeShaderPatch() {
     }
@@ -21,19 +25,65 @@ public final class MergeShaderPatch {
         return vertexDone && fragmentDone;
     }
 
+    public static boolean touched() {
+        return vertexDone || fragmentDone || mipDone;
+    }
+
+    public static void disable() {
+        disabled = true;
+        vertexDone = false;
+        fragmentDone = false;
+    }
+
     public static String patch(String path, String source) {
-        if ((path.endsWith(VERTEX) || path.endsWith(FRAGMENT)) && !MercurizerMobile.allowShaderPatch()) return source;
+        if ((path.endsWith(VERTEX) || path.endsWith(FRAGMENT)) && (disabled || !MercurizerMobile.allowShaderPatch())) return source;
         if (path.endsWith(VERTEX)) {
             String out = vertex(source);
             vertexDone = out != null;
-            return out != null ? out : source;
+            return mipShift(out != null ? out : source, false);
         }
         if (path.endsWith(FRAGMENT)) {
             String out = fragment(source);
             fragmentDone = out != null;
-            return out != null ? out : source;
+            return mipShift(out != null ? out : source, true);
         }
         return source;
+    }
+
+    private static final String GLOBALS_LAST = "bool u_UseRGSS;";
+    private static final String WORLD_SCALE = "clamp(u_MercurizerWorldScale, 0.25, 1.0)";
+
+    private static final Pattern GLOBALS_INCLUDE = Pattern.compile("(?m)^#(?:include|import|moj_import)[ \\t]+<sodium:(?:include/)?globals\\.glsl>[ \\t]*$");
+    private static String globals;
+
+    private static String withGlobals(String src) {
+        Matcher include = GLOBALS_INCLUDE.matcher(src);
+        if (src.contains(GLOBALS_LAST) || !include.find()) return src;
+        if (globals == null) {
+            try (InputStream in = MergeShaderPatch.class.getResourceAsStream("/assets/sodium/shaders/include/globals.glsl")) {
+                globals = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                globals = "";
+            }
+        }
+        if (!globals.contains(GLOBALS_LAST)) return src;
+        return src.substring(0, include.start()) + globals + src.substring(include.end());
+    }
+
+    private static String mipShift(String src, boolean fragment) {
+        src = withGlobals(src);
+        int end = src.indexOf(GLOBALS_LAST);
+        if (end < 0 || src.contains("u_MercurizerWorldScale")) return src;
+        end += GLOBALS_LAST.length();
+        String out = src.substring(0, end) + "\n    float u_MercurizerWorldScale;" + src.substring(end);
+        if (fragment) {
+            out = out.replace("dFdx(uv);", "dFdx(uv) * " + WORLD_SCALE + ";")
+                    .replace("dFdy(uv);", "dFdy(uv) * " + WORLD_SCALE + ";")
+                    .replace("dFdx(mergePlane(face, v_MergeLocal));", "dFdx(mergePlane(face, v_MergeLocal)) * " + WORLD_SCALE + ";")
+                    .replace("dFdy(mergePlane(face, v_MergeLocal));", "dFdy(mergePlane(face, v_MergeLocal)) * " + WORLD_SCALE + ";");
+        }
+        mipDone = true;
+        return out;
     }
 
     private static String vertex(String src) {
