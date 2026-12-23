@@ -33,7 +33,7 @@ public final class MercurizerBenchmark {
     }
 
     private static MercurizerBenchmarkResult runCpuOnly() {
-        LOGGER.info("[Mercurizer] Vulkan backend — running CPU benchmark only");
+        LOGGER.info("[Mercurizer] Vulkan backend, running CPU benchmark only");
         double[] cpuResult = runCpuBenchmark();
         double cpuScore = cpuResult[0];
         double cpuCov  = cpuResult[1];
@@ -102,7 +102,7 @@ public final class MercurizerBenchmark {
         int cores = Runtime.getRuntime().availableProcessors();
         double worstCov = Math.max(largeCov, Math.max(smallCov, cpuCov));
         boolean lowConf = worstCov > COV_LOW_CONFIDENCE;
-        LOGGER.info("[Mercurizer] Benchmark complete — GPU: {}/{} MB/s  CPU score: {} x {}  RT: {} us  CoV: {}{}",
+        LOGGER.info("[Mercurizer] Benchmark complete, GPU: {}/{} MB/s  CPU score: {} x {}  RT: {} us  CoV: {}{}",
                 String.format("%.0f", largeBw), String.format("%.0f", smallBw),
                 String.format("%.0f", cpuScore), cores,
                 String.format("%.0f", roundTripNs / 1000.0),
