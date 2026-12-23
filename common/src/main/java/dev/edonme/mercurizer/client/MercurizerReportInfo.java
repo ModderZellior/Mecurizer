@@ -1,8 +1,10 @@
 package dev.edonme.mercurizer.client;
 
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
+import dev.edonme.mercurizer.client.mesh.DistantLeaves;
 import dev.edonme.mercurizer.client.mesh.MercurizerMeshing;
 import dev.edonme.mercurizer.client.mesh.MergeShaderPatch;
+import dev.edonme.mercurizer.client.mesh.MercurizerShaderGuard;
 import dev.edonme.mercurizer.client.mesh.MeshingDial;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
@@ -75,15 +77,17 @@ public final class MercurizerReportInfo {
 
         long threshold = MercurizerTuning.getTextureAnimThresholdNs();
         out.add(String.format(Locale.ROOT, "Mercurizer: upload share %.1f%% (now %.1f%%), min budget %.2f ms (now %.2f ms), texture animation limit %s, "
-                        + "chunk threads %d, safe staging path %s, comparing against Sodium alone: %s",
+                        + "chunk threads %d, safe staging path %s, comparing against Sodium alone: %s, render scale: %s, heat guard: %s, distant mobs: %s, distant leaves: %s",
                 MercurizerTuning.getBaseUploadFraction() * 100, MercurizerTuning.getUploadFraction() * 100,
                 MercurizerTuning.getBaseMinUploadBudgetNs() / 1e6, MercurizerTuning.getMinUploadBudgetNs() / 1e6,
                 threshold == Long.MAX_VALUE ? "off" : threshold / 1_000_000 + " ms",
                 MercurizerRuntimePolicy.getDefaultChunkWorkerCount(), yes(MercurizerRuntimePolicy.preferSafeStagingPath()),
-                yes(MercurizerRuntimePolicy.isStockSodium())));
-        out.add(String.format(Locale.ROOT, "Meshing: on %s, recommended %s, shaders patched %s, shader patch allowed %s",
+                yes(MercurizerRuntimePolicy.isStockSodium()),
+                MercurizerRenderScale.describe(), MercurizerHeatGuard.describe(), MercurizerCrowdLimit.describe(), DistantLeaves.enabled() ? "simplified" : "full"));
+        out.add(String.format(Locale.ROOT, "Meshing: on %s, recommended %s, shaders patched %s, shader patch allowed %s, shader fallback %s",
                 yes(MercurizerMeshing.isEnabled()), yes(MercurizerMeshing.isRecommended()), yes(MergeShaderPatch.patched()),
-                yes(MercurizerMobile.isShaderPatchAllowed())));
+                yes(MercurizerMobile.isShaderPatchAllowed()),
+                MercurizerShaderGuard.tripped() ? "used (" + MercurizerShaderGuard.reason() + ")" : "not needed"));
         out.add("Meshing dial: " + MeshingDial.describe());
 
         out.add("Sodium options: " + sodiumOptions());

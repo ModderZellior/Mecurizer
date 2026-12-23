@@ -91,7 +91,7 @@ public final class MercurizerTuning {
         MercurizerBenchmarkResult result = MercurizerConfig.withMeasurementOverrides(benchmark);
 
         if (result.isLowConfidence) {
-            LOGGER.warn("[Mercurizer] Low confidence benchmark result (high variance) — tuning may be inaccurate");
+            LOGGER.warn("[Mercurizer] Low confidence benchmark result (high variance), tuning may be inaccurate");
         }
 
         double largeBw = result.bufferUploadBandwidthMBps;
@@ -150,7 +150,7 @@ public final class MercurizerTuning {
         baseUploadFraction = uploadFraction;
         baseMinUploadBudgetNs = minUploadBudgetNs;
         MercurizerFrameTracker.configure(uploadBudgetNs, uploadFraction, minUploadBudgetNs, announce);
-        if (announce) LOGGER.info("[Mercurizer] Tuning applied — fraction={}, budget={}us, minBudget={}us",
+        if (announce) LOGGER.info("[Mercurizer] Tuning applied, fraction={}, budget={}us, minBudget={}us",
                 String.format("%.2f", uploadFraction),
                 uploadBudgetNs / 1000,
                 minUploadBudgetNs / 1000);
@@ -189,7 +189,7 @@ public final class MercurizerTuning {
         if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
 
         if (refinedFraction < uploadFraction * 0.70f) {
-            LOGGER.warn("[Mercurizer] Refinement skipped — fraction dropped too far (thermal throttle suspected)");
+            LOGGER.warn("[Mercurizer] Refinement skipped, fraction dropped too far (thermal throttle suspected)");
             MercurizerFrameTracker.resetRefinementWindow();
             return;
         }
@@ -211,7 +211,7 @@ public final class MercurizerTuning {
 
         MercurizerBenchmarkStore.updateLatestRefined(refined, gameDirectory);
         MercurizerTuning.lastResult = refined;
-        LOGGER.info("[Mercurizer] Refined tuning saved — fraction={}, budget={}us",
+        LOGGER.info("[Mercurizer] Refined tuning saved, fraction={}, budget={}us",
                 String.format("%.2f", refinedFraction), refinedBudget / 1000);
     }
 
