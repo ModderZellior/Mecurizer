@@ -4,10 +4,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.TracyFrameCapture;
 import dev.edonme.mercurizer.client.MercurizerBottleneck;
+import dev.edonme.mercurizer.client.MercurizerHeatGuard;
 import dev.edonme.mercurizer.client.MercurizerMobile;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
 import dev.edonme.mercurizer.client.MercurizerTestHooks;
 import dev.edonme.mercurizer.client.MercurizerTestRecorder;
+import dev.edonme.mercurizer.client.mesh.MercurizerShaderGuard;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -22,6 +24,8 @@ public class MercurizerMinecraftMixin {
 
     @Inject(method = "runTick", at = @At("HEAD"))
     private void preRender(boolean tick, CallbackInfo ci) {
+        MercurizerShaderGuard.beforeFrame();
+        MercurizerHeatGuard.tick();
         long now = System.nanoTime();
         if (this.lastFrameStart != 0) {
             long frameNs = now - this.lastFrameStart;

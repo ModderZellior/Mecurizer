@@ -8,6 +8,7 @@
   },
   "client": [
     "addon.ChunkBuilderMixin",
+    "addon.MipShiftGlobalsMixin",
     "addon.RenderSectionManagerMixin",
     "addon.ResourcePackScannerMixin",
     "addon.SodiumConfigBuilderMixin",
@@ -19,6 +20,12 @@
     "addon.LevelRendererMixin",
     "addon.MergeBlockRendererMixin",
     "addon.MergeMeshingTaskMixin",
-    "addon.MergeShaderLoaderMixin"
+    "addon.MergeShaderLoaderMixin",
+    "addon.MergeShaderRetryMixin",
+    "addon.RenderScaleGameRendererMixin",
+    "addon.RenderScaleMinecraftMixin",
+    "addon.HeatGuardFramerateMixin",
+    "addon.CrowdLimitMixin",
+    "addon.DistantLeavesMixin"
   ]
 }
