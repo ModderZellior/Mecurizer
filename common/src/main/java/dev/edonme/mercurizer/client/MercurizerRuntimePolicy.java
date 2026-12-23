@@ -39,11 +39,11 @@ public final class MercurizerRuntimePolicy {
     }
 
     private static boolean safePath() {
-        return SAFE_STAGING_PATH && !stockSodium && (testChanges & SAFE_PATH_OFF) == 0;
+        return SAFE_STAGING_PATH && !isStockSodium() && (testChanges & SAFE_PATH_OFF) == 0;
     }
 
     public static boolean usesSodium(int feature) {
-        return stockSodium || (testChanges & feature) != 0;
+        return isStockSodium() || (testChanges & feature) != 0;
     }
 
     public static boolean hasTestChange(int change) {

@@ -8,6 +8,9 @@ import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
 import dev.edonme.mercurizer.client.MercurizerTuning;
 import dev.edonme.mercurizer.client.mesh.MercurizerMeshing;
+import dev.edonme.mercurizer.client.mesh.CubeModels;
+import dev.edonme.mercurizer.client.mesh.MergeStats;
+import dev.edonme.mercurizer.client.mesh.SectionMerger;
 import dev.edonme.mercurizer.client.mesh.MeshingDial;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
@@ -34,6 +37,16 @@ public class RenderSectionManagerMixin {
     @Unique private int highEffortGranted;
     @Unique private long updateStart;
 
+    // sodium can skip the other hook
+
+    @Inject(method = "destroy", at = @At("RETURN"))
+    private void forgetSections(CallbackInfo ci) {
+        CubeModels.clear();
+        MergeStats.clear();
+        SectionMerger.forgetAll();
+        MercurizerMeshing.forgetPending();
+    }
+
     @Inject(method = "updateChunks", at = @At("HEAD"))
     private void recordFrameTime(CallbackInfo ci) {
         long now = System.nanoTime();
@@ -56,7 +69,7 @@ public class RenderSectionManagerMixin {
 
         MercurizerFrameTracker.record(this.lastFrameDuration);
         MercurizerTuning.checkRefinement();
-        if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) {
+        if (!MercurizerTuning.hasOwnUploadLimit() || MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) {
             this.effortBudget = Integer.MAX_VALUE;
             return;
         }

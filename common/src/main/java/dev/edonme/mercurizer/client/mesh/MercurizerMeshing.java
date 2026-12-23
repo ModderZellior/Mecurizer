@@ -127,6 +127,7 @@ public final class MercurizerMeshing {
     }
 
     public static void collectDeferred() {
+        collectLeaves();
         if (backlogged || DEFERRED.isEmpty()) return;
         Iterator<Long> it = DEFERRED.iterator();
         while (it.hasNext()) {
@@ -214,10 +215,43 @@ public final class MercurizerMeshing {
     public static void collectRebuilds() {
         recheckPayoff(MERGED_UNTIL, true);
         recheckPayoff(PLAIN_UNTIL, false);
+        Iterator<Long> leaves = DistantLeaves.thinned().iterator();
+        while (leaves.hasNext()) {
+            long pos = leaves.next();
+            if (DistantLeaves.tooClose(distance(SectionPos.x(pos), SectionPos.z(pos)))) {
+                leaves.remove();
+                if (pendingSet.add(pos)) pending.enqueue(pos);
+            }
+        }
         Iterator<Long> it = SectionMerger.fastSections().iterator();
         while (it.hasNext()) {
             long pos = it.next();
             if (closeEnoughToRebuild(SectionPos.x(pos), SectionPos.z(pos))) {
+                it.remove();
+                if (pendingSet.add(pos)) pending.enqueue(pos);
+            }
+        }
+    }
+
+    private static long lastLeavesCheck;
+
+    private static void collectLeaves() {
+        long now = System.nanoTime();
+        if (now - lastLeavesCheck < 500_000_000L || DistantLeaves.whole().isEmpty()) return;
+        lastLeavesCheck = now;
+        int limit = Minecraft.getInstance().options.getEffectiveRenderDistance() + 1;
+        Iterator<Map.Entry<Long, Long>> it = DistantLeaves.whole().entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Long, Long> e = it.next();
+            long pos = e.getKey();
+            int d = distance(SectionPos.x(pos), SectionPos.z(pos));
+            if (d > limit) {
+                it.remove();
+            } else if (!DistantLeaves.farAgain(d)) {
+                e.setValue(0L);
+            } else if (e.getValue() == 0) {
+                e.setValue(now);
+            } else if (DistantLeaves.farLongEnough(e.getValue(), now)) {
                 it.remove();
                 if (pendingSet.add(pos)) pending.enqueue(pos);
             }
