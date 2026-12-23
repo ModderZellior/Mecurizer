@@ -68,7 +68,9 @@ public class MercurizerDebugScreenOverlayMixin {
         long  baseBudget   = MercurizerTuning.getBaseMinUploadBudgetNs();
         boolean dynamicActive = Math.abs(liveFraction - baseFraction) > 0.005f
                              || Math.abs(liveBudget - baseBudget) > 100_000L;
-        if (dynamicActive) {
+        if (!MercurizerTuning.hasOwnUploadLimit()) {
+            extra.add("Upload: Sodium's pace");
+        } else if (dynamicActive) {
             extra.add(String.format("Upload: base %.1f%% -> live %.1f%% (adapting) / budget %.2f ms",
                     baseFraction * 100, liveFraction * 100, liveBudget / 1_000_000.0));
         } else {
