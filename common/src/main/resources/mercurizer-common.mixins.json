@@ -23,6 +23,7 @@
     "addon.MergeMeshingTaskMixin",
     "addon.MergePipelineCacheMixin",
     "addon.RenderScaleGameRendererMixin",
+    "addon.RenderScaleSkyMixin",
     "addon.HeatGuardFramerateMixin",
     "addon.CrowdLimitMixin",
     "addon.DistantLeavesMixin"
