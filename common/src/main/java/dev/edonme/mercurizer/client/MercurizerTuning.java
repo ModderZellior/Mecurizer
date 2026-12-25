@@ -14,8 +14,6 @@ public final class MercurizerTuning {
     private static volatile MercurizerBenchmarkResult lastResult;
     private static volatile MercurizerBenchmarkResult latestRaw;
     private static volatile MercurizerBenchmarkResult appliedResult;
-    private static volatile float refinedUploadFraction = -1;
-    private static volatile long refinedMinBudgetNs = -1;
 
     private MercurizerTuning() {}
 
@@ -26,8 +24,6 @@ public final class MercurizerTuning {
     private static void apply(MercurizerBenchmarkResult benchmark, boolean announce) {
         lastResult = benchmark;
         appliedResult = benchmark;
-        refinedUploadFraction = -1;
-        refinedMinBudgetNs = -1;
         MercurizerBenchmarkResult result = MercurizerConfig.withMeasurementOverrides(benchmark);
 
         double chunkBw = result.smallBufferUploadBandwidthMBps > 0 ? result.smallBufferUploadBandwidthMBps
@@ -69,8 +65,7 @@ public final class MercurizerTuning {
         }
 
         if (!announce) return;
-        String source = result.isRefined ? "refined" : "synthetic";
-        LOGGER.info("[Mercurizer] Tuning applied from {} benchmark results:", source);
+        LOGGER.info("[Mercurizer] Tuning applied from the benchmark results:");
         LOGGER.info("[Mercurizer]   Upload fraction:  Sodium default 10% -> Mercurizer {}%",
                 String.format("%.1f", uploadFraction * 100));
         LOGGER.info("[Mercurizer]   Min upload budget: Sodium default 2.0 ms -> Mercurizer {} ms",
@@ -89,66 +84,7 @@ public final class MercurizerTuning {
         MercurizerFrameTracker.resetDynamicValues();
         MercurizerBenchmarkResult benchmark = appliedResult;
         if (benchmark == null) return;
-        MercurizerBenchmarkResult current = lastResult;
-        float keptFraction = refinedUploadFraction;
-        long keptBudget = refinedMinBudgetNs;
         apply(benchmark, false);
-        if (keptFraction > 0 && !MercurizerConfig.hasMeasurementOverrides()) {
-            uploadFraction = keptFraction;
-            minUploadBudgetNs = keptBudget;
-            refinedUploadFraction = keptFraction;
-            refinedMinBudgetNs = keptBudget;
-            lastResult = current;
-        }
-    }
-
-    public static void checkRefinement() {
-        if (!MercurizerConfig.isEnabled(MercurizerConfig.get().adaptiveRefinement)) return;
-        if (MercurizerConfig.hasMeasurementOverrides()) return;
-        if (MercurizerRuntimePolicy.isTestRunning()) return;
-        if (!MercurizerFrameTracker.isRefinementReady()) return;
-        if (lastResult == null) return;
-        float refinedFraction = MercurizerFrameTracker.getRefinedFraction();
-        long refinedBudget = MercurizerFrameTracker.getRefinedBudgetNs();
-        if (refinedFraction <= 0 || refinedBudget <= 0) return;
-
-        if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
-
-        if (refinedFraction < uploadFraction * 0.70f) {
-            LOGGER.warn("[Mercurizer] Refinement skipped, refined fraction ({}) is >30% below benchmark ({}), possible thermal throttle",
-                    String.format("%.2f%%", refinedFraction * 100),
-                    String.format("%.2f%%", uploadFraction * 100));
-            MercurizerFrameTracker.resetRefinementWindow();
-            return;
-        }
-
-        MercurizerBenchmarkResult refined = new MercurizerBenchmarkResult(
-                lastResult.bufferUploadBandwidthMBps,
-                lastResult.smallBufferUploadBandwidthMBps,
-                lastResult.cpuThroughputMOpsPerSec,
-                lastResult.availableProcessors,
-                lastResult.rendererAtBenchmarkTime,
-                lastResult.driverVersionAtBenchmarkTime,
-                System.currentTimeMillis(),
-                true,
-                lastResult.smallBufferRoundTripNs,
-                lastResult.benchmarkConfidenceScore,
-                lastResult.isLowConfidence,
-                lastResult.largeBufferSizeBytes,
-                lastResult.smallBufferSizeBytes);
-
-        uploadFraction = refinedFraction;
-        minUploadBudgetNs = refinedBudget;
-        refinedUploadFraction = refinedFraction;
-        refinedMinBudgetNs = refinedBudget;
-        lastResult = refined;
-
-        MercurizerBenchmarkStore.updateLatestRefined(refined, Minecraft.getInstance().gameDirectory);
-        MercurizerFrameTracker.markRefined();
-
-        LOGGER.info("[Mercurizer] Adaptive refinement complete after 30s stable gameplay:");
-        LOGGER.info("[Mercurizer]   Upload fraction refined to {}%", String.format("%.1f", refinedFraction * 100));
-        LOGGER.info("[Mercurizer]   Min upload budget refined to {} ms", String.format("%.3f", refinedBudget / 1_000_000.0));
     }
 
     public static void setLatestRaw(MercurizerBenchmarkResult r) { latestRaw = r; }
