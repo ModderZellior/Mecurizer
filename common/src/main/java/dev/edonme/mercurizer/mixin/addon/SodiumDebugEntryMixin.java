@@ -69,7 +69,6 @@ public class SodiumDebugEntryMixin {
                     result.bufferUploadBandwidthMBps, result.smallBufferUploadBandwidthMBps));
             displayer.addToGroup(group, String.format("CPU score: %.0f x %d threads",
                     result.cpuThroughputMOpsPerSec, result.availableProcessors));
-            displayer.addToGroup(group, "Benchmark: " + (result.isRefined ? "Refined" : "Synthetic"));
         }
         float liveFraction = MercurizerTuning.getUploadFraction();
         float baseFraction = MercurizerTuning.getBaseUploadFraction();

@@ -72,14 +72,14 @@ public class MercurizerConfigScreen extends Screen {
                 () -> MercurizerTuning.getBenchmarkUploadFraction() * 100.0,
                 v -> String.format("%.1f%%", v),
                 v -> config.uploadFractionPercent = v != null ? v.floatValue() : null,
-                "Share of each frame's time that may be spent uploading chunks. Higher loads chunks faster, lower keeps frame times smoother. Sodium's default is 10%."));
+                "Share of each frame's time that may be spent uploading chunks. Higher loads chunks faster, lower keeps frame times smoother. Sodium's default is 30%."));
         y += ROW_HEIGHT;
         addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "Min upload budget", 0.05, 5.0, 0.01,
                 config.minUploadBudgetMs != null ? config.minUploadBudgetMs.doubleValue() : null,
                 () -> MercurizerTuning.getBenchmarkMinUploadBudgetNs() / 1_000_000.0,
                 v -> String.format("%.2f ms", v),
                 v -> config.minUploadBudgetMs = v != null ? v.floatValue() : null,
-                "Upload time every frame gets, even when the upload share would allow less. Sodium's default is 2 ms."));
+                "Upload time every frame gets, even when the upload share would allow less. Sodium's default is 10 ms."));
         y += ROW_HEIGHT;
         int textureOff = MercurizerConfig.TEXTURE_THRESHOLD_MAX_MS + 1;
         addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "Animations", MercurizerConfig.TEXTURE_THRESHOLD_MIN_MS, textureOff, 1,
@@ -104,10 +104,6 @@ public class MercurizerConfigScreen extends Screen {
         addToggle(rightX, y, "Smaller uploads with VSync", config.vsyncConservative,
                 v -> config.vsyncConservative = v,
                 "Uses a 20% smaller upload share while VSync is on, so uploads are less likely to miss the next screen refresh.");
-        y += ROW_HEIGHT;
-        addToggle(rightX, y, "Adaptive refinement", config.adaptiveRefinement,
-                v -> config.adaptiveRefinement = v,
-                "After 2 minutes of stable gameplay, marks the benchmark as confirmed by real in-game performance. Paused while a benchmark measurement is overridden.");
 
         y += ROW_HEIGHT + 14;
         addRenderableWidget(new ValueSlider(rightX, y, columnWidth, "Chunk builder threads", 1, cores, 1,
@@ -116,16 +112,6 @@ public class MercurizerConfigScreen extends Screen {
                 v -> String.format("%.0f", v),
                 v -> config.chunkBuilderThreads = v != null ? v.intValue() : null,
                 "Threads that build chunk meshes. More threads load chunks faster but compete with the game for CPU time. Applies after rejoining the world."));
-        y += ROW_HEIGHT;
-        boolean detectedSafe = MercurizerRuntimePolicy.isSafeStagingPathDetected();
-        addRenderableWidget(CycleButton.onOffBuilder(config.safeStagingPath != null ? config.safeStagingPath : detectedSafe)
-                .withTooltip(v -> Tooltip.create(Component.literal("Slower but safer upload path for old Intel GPUs and AMD drivers that crash with the fast one. Detected for this PC: "
-                        + (detectedSafe ? "on" : "off") + ". Applies after restarting the game.")))
-                .create(rightX, y, this.columnWidth, 20, Component.literal("Safe staging path"),
-                        (button, value) -> {
-                            config.safeStagingPath = value == detectedSafe ? null : value;
-                            MercurizerConfig.update(config);
-                        }));
 
         int bottomY = this.height - 28;
         addRenderableWidget(Button.builder(Component.literal("Reset all settings"), button -> {

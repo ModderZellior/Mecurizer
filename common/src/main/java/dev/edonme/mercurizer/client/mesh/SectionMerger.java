@@ -72,11 +72,6 @@ public final class SectionMerger {
         DistantLeaves.get().begin(sectionPos, distance);
         MercurizerMeshing.Mode mode = MercurizerMeshing.modeFor(sectionPos);
         active = mode != MercurizerMeshing.Mode.OFF && MergeShaderPatch.patched() && !ShaderPacks.active();
-        if (active && MercurizerMeshing.shouldDefer(section)) {
-            active = false;
-        } else if (active) {
-            MercurizerMeshing.merged(section);
-        }
         fastMode = active && mode == MercurizerMeshing.Mode.FAST;
         if (fastMode) {
             FAST_SECTIONS.add(section);

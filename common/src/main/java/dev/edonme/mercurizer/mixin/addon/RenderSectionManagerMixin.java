@@ -1,5 +1,6 @@
 package dev.edonme.mercurizer.mixin.addon;
 
+import dev.edonme.mercurizer.client.MercurizerBenchmarkController;
 import dev.edonme.mercurizer.client.MercurizerFrameTracker;
 import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
@@ -9,11 +10,8 @@ import dev.edonme.mercurizer.client.mesh.CubeModels;
 import dev.edonme.mercurizer.client.mesh.MergeStats;
 import dev.edonme.mercurizer.client.mesh.SectionMerger;
 import dev.edonme.mercurizer.client.mesh.MeshingDial;
-import net.caffeinemc.mods.sodium.client.render.chunk.compile.executor.ChunkBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -26,7 +24,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderSectionManager.class)
 public class RenderSectionManagerMixin {
     @Shadow private long lastFrameDuration;
-    @Shadow @Final private ChunkBuilder builder;
     @Unique private long merc$uploadStartNs = -1;
 
     // sodium can skip the other hook
@@ -42,12 +39,11 @@ public class RenderSectionManagerMixin {
     @Inject(method = "updateChunks", at = @At("HEAD"))
     private void recordFrameTime(CallbackInfo ci) {
         MercurizerFrameTracker.onFrameStart();
-        MercurizerTuning.checkRefinement(Minecraft.getInstance().gameDirectory);
+        MercurizerBenchmarkController.loadStored();
         if (MercurizerMeshing.updateCamera()) {
             MercurizerMeshing.collectRebuilds();
         }
-        MercurizerMeshing.updateBacklog(this.builder.getBusyThreadCount(), this.builder.getTotalThreadCount(), this.builder.isBuildQueueEmpty());
-        MercurizerMeshing.collectDeferred();
+        MercurizerMeshing.collectLeaves();
         MeshingDial.sample();
         this.rebuildCloseFastSections();
         merc$uploadStartNs = System.nanoTime();
