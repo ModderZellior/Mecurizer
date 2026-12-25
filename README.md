@@ -44,7 +44,7 @@ These come from separate tests, so they don't add up exactly.
 
 **Render scale** (Auto) draws the world at 80, 72 or 66% resolution when the GPU can't keep up, and sharpens it back up. The hand, HUD and menus stay at full resolution. After each step it checks whether FPS really went up, and goes back if not. Phones and integrated graphics aim for the full refresh rate or your FPS limit, dedicated cards only get help below 60 FPS. Where it is cheap enough, the last few frames are combined for smoother edges.
 
-**Distance meshing** (on if the benchmark expects a gain) merges identical block faces of chunks that were built far away into bigger ones. In tests that removed 23 to 39% of the triangles on slow graphics cards, and fewer on fast ones.
+**Distance meshing** (on if the benchmark expects a gain) merges identical block faces of chunks that were built far away into bigger ones. In those chunks, our tests saved about 37% of the triangles on a Samsung S20+, 25% on an Intel UHD 630 and 10% on a GTX 1650.
 
 **Simpler distant leaves** (on) leaves out the sides between two leaf blocks from 4 chunks away.
 
