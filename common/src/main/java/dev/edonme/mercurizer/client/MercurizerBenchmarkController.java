@@ -8,12 +8,14 @@ public final class MercurizerBenchmarkController {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
     private static boolean doneThisSession = false;
     public static int startupRunNumber = 0;
+    private static boolean storedChecked;
 
     private MercurizerBenchmarkController() {}
 
     public static boolean shouldShowBenchmarkScreen(Minecraft mc) {
         if (doneThisSession) return false;
         MercurizerCapabilities caps = MercurizerCapabilities.probeAndCache();
+        MercurizerBenchmarkStore.useDevice(caps == null ? "Vulkan" : caps.renderer, mc.gameDirectory);
 
         if (caps == null) {
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
@@ -69,6 +71,22 @@ public final class MercurizerBenchmarkController {
         }
         doneThisSession = true;
         return false;
+    }
+
+    // quick play never opens the title screen
+    public static void loadStored() {
+        if (storedChecked) return;
+        storedChecked = true;
+        if (MercurizerTuning.getLastResult() != null) return;
+        Minecraft mc = Minecraft.getInstance();
+        MercurizerCapabilities caps = MercurizerCapabilities.probeAndCache();
+        MercurizerBenchmarkStore.useDevice(caps == null ? "Vulkan" : caps.renderer, mc.gameDirectory);
+        MercurizerBenchmarkResult stored = MercurizerBenchmarkStore.load(mc.gameDirectory);
+        MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
+        if (stored == null || latest == null) return;
+        MercurizerTuning.apply(stored);
+        MercurizerTuning.setLatestRaw(latest);
+        LOGGER.info("[Mercurizer] Joined a world directly, loaded the stored measurements");
     }
 
     public static void markDone() {

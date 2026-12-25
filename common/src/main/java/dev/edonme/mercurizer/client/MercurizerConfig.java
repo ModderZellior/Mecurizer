@@ -33,7 +33,6 @@ public final class MercurizerConfig {
         public Boolean dynamicUploadScaling;
         public Boolean antiStutter;
         public Boolean vsyncConservative;
-        public Boolean adaptiveRefinement;
         public Integer chunkBuilderThreads;
         public Boolean safeStagingPath;
         public Boolean stutterAnalysis;
@@ -47,7 +46,7 @@ public final class MercurizerConfig {
             return gpuLargeMBps == null && gpuSmallMBps == null && cpuScore == null && roundTripMs == null
                     && uploadFractionPercent == null && minUploadBudgetMs == null && textureAnimThresholdMs == null
                     && dynamicUploadScaling == null && antiStutter == null && vsyncConservative == null
-                    && adaptiveRefinement == null && chunkBuilderThreads == null && safeStagingPath == null
+                    && chunkBuilderThreads == null && safeStagingPath == null
                     && stutterAnalysis == null
                     && distanceMeshing == null && renderScale == null && heatGuard == null && crowdLimit == null && distantLeaves == null;
         }
@@ -84,7 +83,6 @@ public final class MercurizerConfig {
                 result.rendererAtBenchmarkTime,
                 result.driverVersionAtBenchmarkTime,
                 result.benchmarkTimestamp,
-                result.isRefined,
                 v.roundTripMs != null ? v.roundTripMs * 1_000_000.0 : result.smallBufferRoundTripNs,
                 result.benchmarkConfidenceScore,
                 result.isLowConfidence,

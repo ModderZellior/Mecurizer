@@ -8,7 +8,6 @@ public final class MercurizerBenchmarkResult {
     public final String rendererAtBenchmarkTime;
     public final String driverVersionAtBenchmarkTime;
     public final long benchmarkTimestamp;
-    public final boolean isRefined;
     public final double smallBufferRoundTripNs;
     public final double benchmarkConfidenceScore;
     public final boolean isLowConfidence;
@@ -31,7 +30,6 @@ public final class MercurizerBenchmarkResult {
             String rendererAtBenchmarkTime,
             String driverVersionAtBenchmarkTime,
             long benchmarkTimestamp,
-            boolean isRefined,
             double smallBufferRoundTripNs,
             double benchmarkConfidenceScore,
             boolean isLowConfidence,
@@ -44,7 +42,6 @@ public final class MercurizerBenchmarkResult {
         this.rendererAtBenchmarkTime = rendererAtBenchmarkTime;
         this.driverVersionAtBenchmarkTime = driverVersionAtBenchmarkTime;
         this.benchmarkTimestamp = benchmarkTimestamp;
-        this.isRefined = isRefined;
         this.smallBufferRoundTripNs = smallBufferRoundTripNs;
         this.benchmarkConfidenceScore = benchmarkConfidenceScore;
         this.isLowConfidence = isLowConfidence;

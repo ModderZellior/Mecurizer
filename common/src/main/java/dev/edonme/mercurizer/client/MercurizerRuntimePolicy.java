@@ -1,13 +1,7 @@
 package dev.edonme.mercurizer.client;
 
-import net.caffeinemc.mods.sodium.client.compatibility.workarounds.Workarounds;
-import net.caffeinemc.mods.sodium.client.compatibility.workarounds.intel.IntelWorkarounds;
-
 public final class MercurizerRuntimePolicy {
-    private static final boolean DETECTED_SAFE_STAGING_PATH = computeSafeStagingPath();
-    private static final boolean SAFE_STAGING_PATH = MercurizerConfig.get().safeStagingPath != null
-            ? MercurizerConfig.get().safeStagingPath
-            : DETECTED_SAFE_STAGING_PATH;
+    private static final boolean SAFE_STAGING_PATH = Boolean.TRUE.equals(MercurizerConfig.get().safeStagingPath);
 
     private static volatile int defaultChunkWorkerCount = -1;
     private static volatile boolean stockSodium = false;
@@ -18,13 +12,6 @@ public final class MercurizerRuntimePolicy {
     private static volatile int sodiumChunkWorkerCount = -1;
 
     private MercurizerRuntimePolicy() {
-    }
-
-    private static boolean computeSafeStagingPath() {
-        if (IntelWorkarounds.isUsingIntelGen8OrOlder()) {
-            return true;
-        }
-        return false;
     }
 
     public static boolean preferSafeStagingPath() {
@@ -65,10 +52,6 @@ public final class MercurizerRuntimePolicy {
 
     public static int getSodiumChunkWorkerCount() {
         return sodiumChunkWorkerCount;
-    }
-
-    public static boolean isSafeStagingPathDetected() {
-        return DETECTED_SAFE_STAGING_PATH;
     }
 
     public static int getEffectiveCpuRenderAheadLimit(int configuredLimit) {

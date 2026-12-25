@@ -46,7 +46,7 @@ public class MercurizerFeatureScreen extends Screen {
         addToggle(this.leftX, this.topY + ROW_HEIGHT, "Distance meshing", MercurizerMeshing.isEnabled(), value -> {
             config.distanceMeshing = value == MercurizerMeshing.isRecommended() ? null : value;
             rebuildChunks();
-        }, "Merges matching block faces of far terrain, so there are fewer triangles to draw. Close chunks stay untouched.\n\nRecommended for this PC: " + (MercurizerMeshing.isRecommended() ? "on" : "off") + ".\n\nPaused with shader packs.");
+        }, "Merges matching block faces of chunks that were built far away, so there are fewer triangles to draw.\n\nRecommended for this PC: " + (MercurizerMeshing.isRecommended() ? "on" : "off") + ".\n\nPaused with shader packs.");
         addToggle(this.leftX, this.topY + ROW_HEIGHT * 2, "Simpler distant leaves", DistantLeaves.enabled(), value -> {
             config.distantLeaves = value ? null : Boolean.FALSE;
             rebuildChunks();
