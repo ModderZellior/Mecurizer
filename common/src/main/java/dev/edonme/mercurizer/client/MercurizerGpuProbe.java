@@ -197,15 +197,16 @@ public final class MercurizerGpuProbe {
 
             OptionalLong[] stamps = queries.getValues(0, merged ? RUNS * 8 : RUNS * 4);
             double period = device.getDeviceInfo().timestampPeriod();
-            long[] fillNs = new long[RUNS];
-            long[] triNs = new long[RUNS];
-            for (int run = 0; run < RUNS; run++) {
-                fillNs[run] = elapsed(stamps, run * 4, period);
-                triNs[run] = elapsed(stamps, run * 4 + 2, period);
-                if (fillNs[run] < 0 || triNs[run] < 0) {
-                    LOGGER.warn("[Mercurizer] GPU probe timestamps unavailable, skipping it");
-                    return result;
-                }
+            long[] fillNs = elapsed(stamps, 0, period);
+            long[] triNs = elapsed(stamps, 2, period);
+            long[] plainNs = merged ? elapsed(stamps, RUNS * 4, period) : null;
+            long[] mergedNs = merged ? elapsed(stamps, RUNS * 4 + 2, period) : null;
+            if (median(fillNs) <= 0 || median(triNs) <= 0) {
+                LOGGER.info("[Mercurizer] No usable GPU timestamps, timing the probe with fences");
+                fillNs = timeWithFences(device, view, FILL, FILL_LAYERS * 3);
+                triNs = timeWithFences(device, view, GRID, TRIANGLES * 3);
+                plainNs = merged ? timeWithFences(device, view, TERRAIN, FILL_LAYERS * 3) : null;
+                mergedNs = merged ? timeWithFences(device, view, MERGED, FILL_LAYERS * 3) : null;
             }
 
             double fillMs = median(fillNs) / 1_000_000.0;
@@ -220,12 +221,6 @@ public final class MercurizerGpuProbe {
             result.cov = Math.max(MercurizerBenchmark.coefficientOfVariation(fillNs), MercurizerBenchmark.coefficientOfVariation(triNs));
             result.supported = result.trianglesPerMs > 0;
             if (result.supported && merged) {
-                long[] plainNs = new long[RUNS];
-                long[] mergedNs = new long[RUNS];
-                for (int run = 0; run < RUNS; run++) {
-                    plainNs[run] = elapsed(stamps, RUNS * 4 + run * 4, period);
-                    mergedNs[run] = elapsed(stamps, RUNS * 4 + run * 4 + 2, period);
-                }
                 if (median(plainNs) >= 0 && median(mergedNs) >= 0) {
                     result.mergeShaderNsPerMpx = Math.max(1.0, (median(mergedNs) - median(plainNs)) / pixels);
                 }
@@ -265,9 +260,29 @@ public final class MercurizerGpuProbe {
         }
     }
 
-    private static long elapsed(OptionalLong[] stamps, int start, double period) {
-        if (stamps[start].isEmpty() || stamps[start + 1].isEmpty()) return -1;
-        return Math.round((stamps[start + 1].getAsLong() - stamps[start].getAsLong()) * period);
+    private static long[] elapsed(OptionalLong[] stamps, int first, double period) {
+        long[] ns = new long[RUNS];
+        for (int run = 0; run < RUNS; run++) {
+            OptionalLong start = stamps[first + run * 4];
+            OptionalLong end = stamps[first + run * 4 + 1];
+            ns[run] = start.isEmpty() || end.isEmpty() ? -1 : Math.round((end.getAsLong() - start.getAsLong()) * period);
+        }
+        return ns;
+    }
+
+    private static long[] timeWithFences(GpuDevice device, GpuTextureView view, RenderPipeline pipeline, int vertices) {
+        long[] ns = new long[RUNS];
+        for (int run = -2; run < RUNS; run++) {
+            CommandEncoder encoder = device.createCommandEncoder();
+            long start = System.nanoTime();
+            draw(encoder, view, pipeline, vertices);
+            try (GpuFence fence = encoder.createFence()) {
+                encoder.submit();
+                if (!fence.awaitCompletion(FENCE_TIMEOUT_NS)) throw new IllegalStateException("the graphics card didn't finish in time");
+            }
+            if (run >= 0) ns[run] = System.nanoTime() - start;
+        }
+        return ns;
     }
 
     private static double median(long[] samples) {

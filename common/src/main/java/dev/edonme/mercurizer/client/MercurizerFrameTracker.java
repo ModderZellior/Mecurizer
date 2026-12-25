@@ -22,11 +22,6 @@ public final class MercurizerFrameTracker {
     private static long lastFrameNs = -1;
     private static volatile long recoveryUntilNs = 0;
 
-    static volatile long stableStartNs = -1;
-    static volatile float stableFractionSum = 0;
-    static volatile double stableBudgetSum = 0;
-    static volatile int stableSamples = 0;
-
     public static void onFrameStart() {
         long now = System.nanoTime();
         if (lastFrameNs > 0) {
@@ -48,7 +43,6 @@ public final class MercurizerFrameTracker {
         if (System.nanoTime() < recoveryUntilNs) return uploadFraction * 0.50f;
         return uploadFraction;
     }
-    public static boolean isStable() { return frameCount >= WINDOW_SIZE; }
 
     public static void onUploadComplete(long uploadNs, long targetFrameNs) {
         long budget = uploadBudgetNs;
@@ -84,12 +78,5 @@ public final class MercurizerFrameTracker {
         minUploadBudgetNs = minBudgetNs;
         if (announce) LOGGER.info("[Mercurizer] Upload budget set: {}us, fraction: {}, min: {}us",
                 budgetNs / 1000, fraction, minBudgetNs / 1000);
-    }
-
-    public static void resetRefinementWindow() {
-        stableStartNs = -1;
-        stableFractionSum = 0;
-        stableBudgetSum = 0;
-        stableSamples = 0;
     }
 }

@@ -20,10 +20,13 @@ public final class MeshingDial {
     private static final double MARGIN = 1.25;
     private static final double BEST_SAVED_FACES = 250;
     private static final double MIN_NS_PER_FACE = 1.0;
+    // far merging means more rebuilds, which only pays off where triangles are expensive: 6.8 on UHD Graphics, 1.6 on a GTX 1650
+    private static final double FAR_NS_PER_FACE = 3;
 
     private static final double FULL_BELOW_TRIANGLES = 600_000;
     private static final double NONE_ABOVE_TRIANGLES = 1_400_000;
     private static final double MIN_USEFUL_LEVEL = 0.15;
+    private static final int START_WITHOUT_PROBE = 5;
 
     private static volatile double pixelsPerRadian = 600;
     private static boolean logged;
@@ -32,7 +35,6 @@ public final class MeshingDial {
     private static final AtomicLong plainSections = new AtomicLong();
     private static final AtomicLong sectionNs = new AtomicLong();
     private static final AtomicLong mergeNs = new AtomicLong();
-    private static final AtomicLong deferred = new AtomicLong();
     private static final AtomicLong faces = new AtomicLong();
     private static final AtomicLong quads = new AtomicLong();
     private static long gpuSamples, allSamples, lastSample;
@@ -52,6 +54,10 @@ public final class MeshingDial {
 
     public static boolean hasProbe() {
         return nsPerPixel() > 0 && nsPerFace() > 0;
+    }
+
+    public static boolean isFarMergingUseful() {
+        return !hasProbe() || nsPerFace() >= FAR_NS_PER_FACE;
     }
 
     public static void updateView(Minecraft mc) {
@@ -86,7 +92,8 @@ public final class MeshingDial {
             return (int) Math.max(1, Math.min(distance, Math.ceil(best)));
         }
         double l = Math.max(MIN_USEFUL_LEVEL, baseLevel());
-        return Math.max(1, (int) Math.round(distance - l * (distance - distance / 8.0)));
+        int start = (int) Math.round(distance - l * (distance - distance / 8.0));
+        return Math.max(1, Math.min(distance, Math.max(START_WITHOUT_PROBE, start)));
     }
 
     private static double baseLevel() {
@@ -109,10 +116,6 @@ public final class MeshingDial {
         quads.addAndGet(quadCount);
     }
 
-    public static void recordDeferred() {
-        deferred.incrementAndGet();
-    }
-
     public static void sample() {
         long now = System.nanoTime();
         if (now - lastSample < 1_000_000_000L) return;
@@ -130,8 +133,8 @@ public final class MeshingDial {
                 ? String.format(Locale.ROOT, "%s ns per face, %s ns per Mpx on merged faces", fmt(nsPerFace()), fmt(nsPerPixel() * 1_000_000))
                 : String.format(Locale.ROOT, "no probe numbers, curve %s", fmt(baseLevel()));
         return String.format(Locale.ROOT, "%s, merging from %d sections, since start: %d sections merged, %d kept plain because merging wouldn't pay, "
-                        + "%d deferred while loading, merging took %s of their build time, faces saved %s, GPU bound %s",
-                model, MercurizerMeshing.getVanillaRadius(), mergedSections.get(), plainSections.get(), deferred.get(),
+                        + "merging took %s of their build time, faces saved %s, GPU bound %s",
+                model, MercurizerMeshing.getVanillaRadius(), mergedSections.get(), plainSections.get(),
                 pct(ns > 0 ? (double) mergeNs.get() / ns : 0), pct(f > 0 ? 1.0 - (double) quads.get() / f : 0),
                 pct(allSamples > 0 ? (double) gpuSamples / allSamples : 0));
     }

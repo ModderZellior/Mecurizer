@@ -10,6 +10,7 @@ public final class MercurizerBenchmarkController {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
     private static volatile boolean doneThisSession = false;
     public static int startupRunNumber = 0;
+    private static boolean storedChecked;
 
     private MercurizerBenchmarkController() {}
 
@@ -18,9 +19,9 @@ public final class MercurizerBenchmarkController {
         MercurizerCapabilities caps = MercurizerCapabilities.probeAndCache();
         MercurizerBenchmarkStore.setActiveRenderer(caps == null);
         File gameDir = mc.gameDirectory;
+        MercurizerBenchmarkStore.useDevice(deviceName(caps), gameDir);
 
         if (caps == null) {
-            MercurizerVulkanProbe.probe();
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(gameDir);
             boolean mergeMissing = latest != null && latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx <= 0;
             if (latest != null && "Vulkan".equals(latest.driverVersionAtBenchmarkTime) && latest.benchmarkWidth > 0 && !mergeMissing) {
@@ -85,6 +86,29 @@ public final class MercurizerBenchmarkController {
         }
         doneThisSession = true;
         return false;
+    }
+
+    private static String deviceName(MercurizerCapabilities caps) {
+        if (caps != null) return caps.renderer;
+        MercurizerVulkanDeviceInfo device = MercurizerVulkanProbe.probe();
+        return device != null ? device.deviceName : null;
+    }
+
+    // quick play never opens the title screen
+    public static void loadStored() {
+        if (storedChecked) return;
+        storedChecked = true;
+        if (MercurizerTuning.getLastResult() != null) return;
+        Minecraft mc = Minecraft.getInstance();
+        MercurizerCapabilities caps = MercurizerCapabilities.probeAndCache();
+        MercurizerBenchmarkStore.setActiveRenderer(caps == null);
+        MercurizerBenchmarkStore.useDevice(deviceName(caps), mc.gameDirectory);
+        MercurizerBenchmarkResult stored = MercurizerBenchmarkStore.load(mc.gameDirectory);
+        MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(mc.gameDirectory);
+        if (stored == null || latest == null) return;
+        MercurizerTuning.apply(stored, mc.gameDirectory);
+        MercurizerTuning.setLatestRaw(latest);
+        LOGGER.info("[Mercurizer] Joined a world directly, loaded the stored measurements");
     }
 
     public static void markDone() {
