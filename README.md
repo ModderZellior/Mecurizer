@@ -16,21 +16,25 @@ Every branch is one Minecraft version. All of them have the same features, on Op
 
 ## How much it helps
 
-Sodium alone against Sodium with Mercurizer, flying the same route in the same world:
+Typical FPS in the same world and on the same route:
 
-| Device | Sodium alone | With Mercurizer | Gain |
-| --- | --- | --- | --- |
-| Samsung S20+ (Mali-G77), 1.21.11 | 82 to 97 FPS | 165 to 166 FPS | 71 to 101% |
-| Laptop, Intel UHD 630, 26.4 OpenGL | 55 to 56 FPS | 70 FPS | 24 to 27% |
-| Laptop, GTX 1650, 26.4 Vulkan | 205 to 222 FPS | 204 to 208 FPS | none* |
+| Device | | Sodium only | Sodium + Mercurizer | Sodium + Mercurizer + upscaling |
+| --- | --- | --- | --- | --- |
+| Samsung S20+ (Mali-G77) | Standing | 159 | 173 (+9%) | 195 (+23%) |
+| | Flying | 115 | 156 (+36%) | 178 (+55%) |
+| Laptop, Intel UHD 630 | Standing | 85 | 90 (+5%) | 94 (+10%) |
+| | Flying | 66 | 72 (+9%) | 77 (+17%) |
+| Laptop, GTX 1650 | Standing | 290 | 288 (same) | no clear gain |
+| | Flying | 220 | 220 (same) | no clear gain |
 
-\* The small difference on the GTX 1650 is measurement noise: the two runs with Sodium alone already differ by 17 FPS.
+- **Sodium + Mercurizer:** all features that are on by default, with the world at full resolution.
+- **Upscaling:** the same, but render scale also draws the world at 66% resolution and scales it back up. By default this is on Auto, so it only happens when your FPS are too low.
 
-This is distance meshing, simpler distant leaves and render scale fixed at 66%, two rounds each, with a test build of 1.0.3. By default, render scale is on Auto and only steps in when it is needed. In a separate test on the UHD 630, Auto brought 10 to 12%.
+Every gain is compared with Sodium only. Tested with Mercurizer 1.0.5, the phone on Minecraft 1.21.11, the laptop on 26.2 with OpenGL on the UHD 630 and Vulkan on the GTX 1650. Differences of 2 or 3% are measurement noise.
 
 On the GTX 1650 the CPU was the limit, and drawing less doesn't help then. The same goes for fast desktop cards like the RTX 5070.
 
-What the features bring one by one, also while flying:
+What the features bring one by one while flying, measured earlier with older test builds:
 
 | Feature | Mali-G77 | UHD 630 | GTX 1650 |
 | --- | --- | --- | --- |
