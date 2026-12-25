@@ -7,6 +7,7 @@ import dev.edonme.mercurizer.client.MercurizerBenchmarkController;
 import dev.edonme.mercurizer.client.MercurizerBenchmarkResult;
 import dev.edonme.mercurizer.client.MercurizerBenchmarkScreen;
 import dev.edonme.mercurizer.client.MercurizerCapabilities;
+import dev.edonme.mercurizer.client.MercurizerConfig;
 import dev.edonme.mercurizer.client.MercurizerConfigIcon;
 import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerTuning;
@@ -62,7 +63,6 @@ public class MercurizerConfigEntryPoint implements ConfigEntryPoint {
                     result.bufferUploadBandwidthMBps, result.smallBufferUploadBandwidthMBps));
             addLabel(builder, benchmarkGroup, String.format("CPU: %.0f MOps/s × %d cores",
                     result.cpuThroughputMOpsPerSec, result.availableProcessors));
-            addLabel(builder, benchmarkGroup, "Source: " + (result.isRefined ? "Refined (adaptive)" : "Synthetic"));
         } else {
             addLabel(builder, benchmarkGroup, "No benchmark results yet");
         }
@@ -100,13 +100,9 @@ public class MercurizerConfigEntryPoint implements ConfigEntryPoint {
                 ? "Active, reduced memory pressure, limited parallelism"
                 : "Inactive, full performance mode"));
         addLabel(builder, statusGroup, "CPU/GPU frame sync: " + (safePath ? "Active" : "Inactive"));
-        addLabel(builder, statusGroup, "RGSS: " + (safePath ? "Disabled (safe staging active)" : "Active"));
-        addLabel(builder, statusGroup, "Texture animation throttle: Active");
-        addLabel(builder, statusGroup, "Dynamic upload scaling: Active");
-        if (result != null) {
-            addLabel(builder, statusGroup, "Adaptive refinement: " + (result.isRefined
-                    ? "Complete" : "Pending (play for 30s in stable scene)"));
-        }
+        addLabel(builder, statusGroup, "Texture animation throttle: " + (texThresh == Long.MAX_VALUE ? "Off" : "Active"));
+        addLabel(builder, statusGroup, "Dynamic upload scaling: "
+                + (MercurizerConfig.isEnabled(MercurizerConfig.get().dynamicUploadScaling) ? "Active" : "Off"));
 
         page.addOptionGroup(statusGroup);
 
