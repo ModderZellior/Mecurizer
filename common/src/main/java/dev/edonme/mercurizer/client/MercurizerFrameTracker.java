@@ -2,20 +2,12 @@ package dev.edonme.mercurizer.client;
 
 public final class MercurizerFrameTracker {
     private static final int WINDOW = 16;
-    private static final long STABLE_DURATION_NS = 30_000_000_000L;
-    private static final double STABLE_VARIANCE = 0.50;
 
     private static final long[] frames = new long[WINDOW];
     private static int index = 0;
     private static int count = 0;
     private static final double TYPICAL_FOLLOW_NS = 5_000_000_000.0;
     private static long typicalFrameNs = -1;
-
-    private static long stableStartNs = -1;
-    private static boolean refinedThisSession = false;
-    private static double stableFractionSum = 0;
-    private static double stableBudgetSum = 0;
-    private static long stableSamples = 0;
 
     private static float currentFraction = -1;
     private static long currentBudget = -1;
@@ -39,56 +31,6 @@ public final class MercurizerFrameTracker {
         if (count == WINDOW && frameNs > smoothed() * 2) {
             recoveryUntilNs = System.nanoTime() + 2_000_000_000L;
         }
-
-        if (!refinedThisSession && count == WINDOW) {
-            if (isStable()) {
-                if (stableStartNs < 0) stableStartNs = System.nanoTime();
-            } else {
-                stableStartNs = -1;
-                stableFractionSum = 0;
-                stableBudgetSum = 0;
-                stableSamples = 0;
-            }
-        }
-    }
-
-    public static void accumulateDynamicValues(float fraction, long budget) {
-        if (!refinedThisSession && stableStartNs >= 0) {
-            stableFractionSum += fraction;
-            stableBudgetSum += budget;
-            stableSamples++;
-        }
-    }
-
-    public static boolean isRefinementReady() {
-        return !refinedThisSession
-                && stableStartNs >= 0
-                && stableSamples > 0
-                && (System.nanoTime() - stableStartNs) >= STABLE_DURATION_NS;
-    }
-
-    public static float getRefinedFraction() {
-        return stableSamples > 0 ? (float) (stableFractionSum / stableSamples) : 0;
-    }
-
-    public static long getRefinedBudgetNs() {
-        return stableSamples > 0 ? (long) (stableBudgetSum / stableSamples) : 0;
-    }
-
-    public static void markRefined() {
-        refinedThisSession = true;
-    }
-
-    public static void resetRefinementWindow() {
-        stableStartNs = -1; stableFractionSum = 0; stableBudgetSum = 0; stableSamples = 0;
-    }
-
-    private static boolean isStable() {
-        long avg = smoothed();
-        for (int i = 0; i < count; i++) {
-            if (Math.abs(frames[i] - avg) > avg * STABLE_VARIANCE) return false;
-        }
-        return true;
     }
 
     private static long smoothed() {
@@ -146,7 +88,6 @@ public final class MercurizerFrameTracker {
         } else {
             currentBudget += (long) ((ideal - currentBudget) * 0.02);
         }
-        accumulateDynamicValues(currentFraction, currentBudget);
         return currentBudget;
     }
 }
