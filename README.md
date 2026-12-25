@@ -44,7 +44,7 @@ These come from separate tests, so they don't add up exactly.
 
 **Render scale** (Auto) draws the world at 80, 72 or 66% resolution when the GPU can't keep up, and sharpens it back up. The hand, HUD and menus stay at full resolution. After each step it checks whether FPS really went up, and goes back if not. Phones and integrated graphics aim for the full refresh rate or your FPS limit, dedicated cards only get help below 60 FPS. Where it is cheap enough, the last few frames are combined for smoother edges.
 
-**Distance meshing** (on if the benchmark expects a gain) merges identical block faces of far terrain into bigger ones, which removes 23 to 31% of the triangles. Close chunks stay untouched.
+**Distance meshing** (on if the benchmark expects a gain) merges identical block faces of chunks that were built far away into bigger ones. In tests that removed 23 to 39% of the triangles on slow graphics cards, and fewer on fast ones.
 
 **Simpler distant leaves** (on) leaves out the sides between two leaf blocks from 4 chunks away.
 
@@ -52,7 +52,7 @@ These come from separate tests, so they don't add up exactly.
 
 **Chunk threads and animations** (on) keep CPU time free for the game. Half of your CPU threads build chunks, fewer on phones. Water, lava and fire pause on slow frames, unless you have a fast CPU.
 
-**Safe staging path** (automatic) avoids crashes on old Intel GPUs and some AMD drivers. It is slower, but it works.
+**Safe staging path** (off) uploads chunks in a slower way. Only turn it on if the game crashes with a very old GPU.
 
 **Fewer distant mobs** (off) stops drawing the furthest mobs in a big crowd while the CPU keeps you below your FPS goal. Players, bosses and mobs that are named, leashed, glowing or ridden always stay visible.
 

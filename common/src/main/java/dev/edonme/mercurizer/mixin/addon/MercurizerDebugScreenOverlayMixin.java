@@ -60,7 +60,6 @@ public class MercurizerDebugScreenOverlayMixin {
                     result.bufferUploadBandwidthMBps, result.smallBufferUploadBandwidthMBps));
             extra.add(String.format("CPU score: %.0f x %d threads",
                     result.cpuThroughputMOpsPerSec, result.availableProcessors));
-            extra.add("Benchmark: " + (result.isRefined ? "Refined" : "Synthetic"));
         }
         float liveFraction = MercurizerTuning.getUploadFraction();
         float baseFraction = MercurizerTuning.getBaseUploadFraction();
