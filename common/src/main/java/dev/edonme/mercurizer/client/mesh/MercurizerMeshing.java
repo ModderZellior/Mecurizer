@@ -13,7 +13,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -57,15 +56,8 @@ public final class MercurizerMeshing {
     private static long lastRebuildTick = 0;
     private static final AtomicLong rebuilds = new AtomicLong();
 
-    private static final Set<Long> DEFERRED = ConcurrentHashMap.newKeySet();
     private static final Map<Long, Float> MERGED_UNTIL = new ConcurrentHashMap<>();
-    private static final Map<Long, Float> PLAIN_UNTIL = new ConcurrentHashMap<>();
-    private static final float PAYOFF_SLACK = 0.25f;
-    private static final Set<Long> RETURNING = ConcurrentHashMap.newKeySet();
-    private static volatile boolean backlogged;
-    private static long calmSince;
-    private static long fullSince;
-    private static volatile boolean deferOverride = true;
+    private static final float NEAR_SHARE = 0.6f;
 
     private MercurizerMeshing() {}
 
@@ -92,81 +84,20 @@ public final class MercurizerMeshing {
         return mergeAll;
     }
 
-    public static void setDeferAllowed(boolean allowed) {
-        deferOverride = allowed;
-    }
-
-    public static void updateBacklog(int busyThreads, int threads, boolean queueEmpty) {
-        long now = System.nanoTime();
-        if (busyThreads >= threads && !queueEmpty) {
-            if (fullSince == 0) fullSince = now;
-            if (now - fullSince > 500_000_000L) {
-                backlogged = true;
-                calmSince = 0;
-            }
-        } else if (queueEmpty && busyThreads <= threads / 2) {
-            fullSince = 0;
-            if (calmSince == 0) calmSince = now;
-            if (now - calmSince > 1_000_000_000L) backlogged = false;
-        } else {
-            fullSince = 0;
-            calmSince = 0;
-        }
-    }
-
-    public static boolean shouldDefer(long section) {
-        if (RETURNING.remove(section)) return false;
-        if (!backlogged || !deferOverride) return false;
-        DEFERRED.add(section);
-        MeshingDial.recordDeferred();
-        return true;
-    }
-
-    public static void merged(long section) {
-        DEFERRED.remove(section);
-    }
-
-    public static void collectDeferred() {
-        collectLeaves();
-        if (backlogged || DEFERRED.isEmpty()) return;
-        Iterator<Long> it = DEFERRED.iterator();
-        while (it.hasNext()) {
-            long pos = it.next();
-            it.remove();
-            if (distance(SectionPos.x(pos), SectionPos.z(pos)) >= vanillaRadius && pendingSet.add(pos)) {
-                RETURNING.add(pos);
-                pending.enqueue(pos);
-            }
-        }
-    }
-
     public static void notePayoff(long section, boolean merged, double payoff) {
-        if (merged) {
-            PLAIN_UNTIL.remove(section);
-            MERGED_UNTIL.put(section, (float) payoff);
-        } else {
-            MERGED_UNTIL.remove(section);
-            if (payoff < Float.MAX_VALUE) PLAIN_UNTIL.put(section, (float) payoff);
-            else PLAIN_UNTIL.remove(section);
-        }
+        if (merged) MERGED_UNTIL.put(section, (float) payoff);
+        else MERGED_UNTIL.remove(section);
     }
 
     public static int distanceTo(int sectionX, int sectionZ) {
         return distance(sectionX, sectionZ);
     }
 
-    public static boolean isBacklogged() {
-        return backlogged;
-    }
-
-    public static int getDeferredCount() {
-        return DEFERRED.size();
-    }
-
     public static boolean isFastAllowed() {
         Boolean forced = fastOverride;
         if (forced != null) return forced;
         if (MercurizerMobile.isMobile()) return false;
+        if (!MeshingDial.isFarMergingUseful()) return false;
         MercurizerBenchmarkResult result = MercurizerTuning.getLastResult();
         if (result == null) return true;
         if (result.cpuMultiSectionsPerMs > 0 && result.cpuMultiSectionsPerMs < MIN_ALL_THREADS_SECTIONS_FOR_FAST) return false;
@@ -213,8 +144,7 @@ public final class MercurizerMeshing {
     }
 
     public static void collectRebuilds() {
-        recheckPayoff(MERGED_UNTIL, true);
-        recheckPayoff(PLAIN_UNTIL, false);
+        if (isFastAllowed()) unmergeNear();
         Iterator<Long> leaves = DistantLeaves.thinned().iterator();
         while (leaves.hasNext()) {
             long pos = leaves.next();
@@ -235,7 +165,7 @@ public final class MercurizerMeshing {
 
     private static long lastLeavesCheck;
 
-    private static void collectLeaves() {
+    public static void collectLeaves() {
         long now = System.nanoTime();
         if (now - lastLeavesCheck < 500_000_000L || DistantLeaves.whole().isEmpty()) return;
         lastLeavesCheck = now;
@@ -258,14 +188,12 @@ public final class MercurizerMeshing {
         }
     }
 
-    private static void recheckPayoff(Map<Long, Float> sections, boolean merged) {
-        Iterator<Map.Entry<Long, Float>> it = sections.entrySet().iterator();
+    private static void unmergeNear() {
+        Iterator<Map.Entry<Long, Float>> it = MERGED_UNTIL.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Long, Float> e = it.next();
             long pos = e.getKey();
-            int d = distance(SectionPos.x(pos), SectionPos.z(pos));
-            boolean crossed = merged ? d < e.getValue() - PAYOFF_SLACK : d > e.getValue() + PAYOFF_SLACK;
-            if (crossed) {
+            if (distance(SectionPos.x(pos), SectionPos.z(pos)) < e.getValue() * NEAR_SHARE) {
                 it.remove();
                 if (pendingSet.add(pos)) pending.enqueue(pos);
             }
@@ -294,10 +222,7 @@ public final class MercurizerMeshing {
     public static void forgetPending() {
         pending.clear();
         pendingSet.clear();
-        DEFERRED.clear();
         MERGED_UNTIL.clear();
-        PLAIN_UNTIL.clear();
-        RETURNING.clear();
     }
 
     public static long getRebuildCount() {

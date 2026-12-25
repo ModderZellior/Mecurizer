@@ -102,7 +102,6 @@ public class MercurizerInfoScreen extends Screen {
             lines.add("Limited by: " + MercurizerBottleneck.describe());
             String advice = MercurizerBottleneck.advice();
             if (advice != null) lines.add(advice);
-            lines.add("Source: " + (result.isRefined ? "Refined (adaptive)" : "Synthetic"));
             if (result.benchmarkConfidenceScore > 0) {
                 String conf = result.isLowConfidence
                         ? String.format("Confidence: LOW (CoV %.0f%%), re-run recommended", result.benchmarkConfidenceScore * 100)
@@ -133,14 +132,8 @@ public class MercurizerInfoScreen extends Screen {
         lines.add("§Optimisation Status");
         boolean safePath = MercurizerRuntimePolicy.preferSafeStagingPath();
         lines.add("Safe staging path: " + (safePath ? "Active" : "Inactive"));
-        lines.add("Dynamic upload scaling: " + (MercurizerConfig.isEnabled(config.dynamicUploadScaling) ? "Active" : "Off (config)"));
+        lines.add("Dynamic upload scaling: " + (!MercurizerTuning.hasOwnUploadLimit() ? "Not in use" : MercurizerConfig.isEnabled(config.dynamicUploadScaling) ? "Active" : "Off (config)"));
         lines.add("Texture animation throttle: " + (texThresh == Long.MAX_VALUE ? "Off" : "Active"));
-        MercurizerBenchmarkResult applied = MercurizerTuning.getLastResult();
-        if (!MercurizerConfig.isEnabled(config.adaptiveRefinement)) {
-            lines.add("Adaptive refinement: Off (config)");
-        } else if (applied != null) {
-            lines.add("Adaptive refinement: " + (applied.isRefined ? "Complete" : "Pending (play 30s in a stable scene)"));
-        }
 
         return lines;
     }
