@@ -95,19 +95,15 @@ public class MercurizerConfigScreen extends Screen {
         y = this.topY;
         addToggle(rightX, y, "Dynamic upload scaling", config.dynamicUploadScaling,
                 v -> config.dynamicUploadScaling = v,
-                "Lowers the upload budget while frame times are worse than your best, and slowly raises it again when they recover.");
+                "Lowers the upload budget while frame times are worse than your best, and slowly raises it again when they recover. Only used if you set your own upload limits.");
         y += ROW_HEIGHT;
         addToggle(rightX, y, "Stutter recovery", config.antiStutter,
                 v -> config.antiStutter = v,
-                "After a sudden frame spike, halves chunk uploads for two seconds so the game can catch up.");
+                "After a sudden frame spike, halves chunk uploads for two seconds so the game can catch up. Only used if you set your own upload limits.");
         y += ROW_HEIGHT;
         addToggle(rightX, y, "Smaller uploads with VSync", config.vsyncConservative,
                 v -> config.vsyncConservative = v,
-                "Uses a 20% smaller upload share while VSync is on, so uploads are less likely to miss the next screen refresh.");
-        y += ROW_HEIGHT;
-        addToggle(rightX, y, "Adaptive refinement", config.adaptiveRefinement,
-                v -> config.adaptiveRefinement = v,
-                "After 30 seconds of stable gameplay, adjusts the upload values to how your PC actually performs in game. Paused while a benchmark measurement is overridden.");
+                "Uses a 20% smaller upload share while VSync is on, so uploads are less likely to miss the next screen refresh. Only used if you set your own upload limits.");
 
         y += ROW_HEIGHT + 14;
         addRenderableWidget(new ValueSlider(rightX, y, columnWidth, "Chunk builder threads", 1, cores, 1,
@@ -117,13 +113,11 @@ public class MercurizerConfigScreen extends Screen {
                 v -> config.chunkBuilderThreads = v != null ? v.intValue() : null,
                 "Threads that build chunk meshes. More threads load chunks faster but compete with the game for CPU time. Applies after rejoining the world."));
         y += ROW_HEIGHT;
-        boolean detectedSafe = MercurizerRuntimePolicy.isSafeStagingPathDetected();
-        addRenderableWidget(CycleButton.onOffBuilder(config.safeStagingPath != null ? config.safeStagingPath : detectedSafe)
-                .withTooltip(v -> Tooltip.create(Component.literal("Slower but safer upload path for old Intel GPUs and AMD drivers that crash with the fast one. Detected for this PC: "
-                        + (detectedSafe ? "on" : "off") + ". Applies after restarting the game.")))
+        addRenderableWidget(CycleButton.onOffBuilder(Boolean.TRUE.equals(config.safeStagingPath))
+                .withTooltip(v -> Tooltip.create(Component.literal("Slower way to upload chunks, with one chunk builder thread. Only turn it on if the game crashes with a very old GPU. Applies after restarting the game.")))
                 .create(rightX, y, this.columnWidth, 20, Component.literal("Safe staging path"),
                         (button, value) -> {
-                            config.safeStagingPath = value == detectedSafe ? null : value;
+                            config.safeStagingPath = value ? true : null;
                             MercurizerConfig.update(config);
                         }));
 

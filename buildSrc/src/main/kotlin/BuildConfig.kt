@@ -11,7 +11,7 @@ object BuildConfig {
 
     val PARCHMENT_VERSION: String? = null
 
-    val MOD_VERSION: String = "1.0.3"
+    val MOD_VERSION: String = "1.0.5"
 
     val RELEASE_TAG: String = "mc$MINECRAFT_VERSION-$MOD_VERSION"
 

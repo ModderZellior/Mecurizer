@@ -3,6 +3,7 @@ package dev.edonme.mercurizer.mixin.addon;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.edonme.mercurizer.client.MercurizerChunkCost;
+import dev.edonme.mercurizer.client.MercurizerBenchmarkController;
 import dev.edonme.mercurizer.client.MercurizerFrameTracker;
 import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
@@ -54,8 +55,7 @@ public class RenderSectionManagerMixin {
         if (MercurizerMeshing.updateCamera()) {
             MercurizerMeshing.collectRebuilds();
         }
-        MercurizerMeshing.updateBacklog(this.builder.getBusyThreadCount(), this.builder.getTotalThreadCount(), this.builder.isBuildQueueEmpty());
-        MercurizerMeshing.collectDeferred();
+        MercurizerMeshing.collectLeaves();
         MeshingDial.sample();
         this.rebuildCloseFastSections();
         if (this.lastUpdateNanos != 0L) {
@@ -68,7 +68,7 @@ public class RenderSectionManagerMixin {
         this.lastUpdateNanos = now;
 
         MercurizerFrameTracker.record(this.lastFrameDuration);
-        MercurizerTuning.checkRefinement();
+        MercurizerBenchmarkController.loadStored();
         if (!MercurizerTuning.hasOwnUploadLimit() || MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) {
             this.effortBudget = Integer.MAX_VALUE;
             return;

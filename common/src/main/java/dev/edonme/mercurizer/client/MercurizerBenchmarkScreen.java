@@ -368,7 +368,7 @@ public class MercurizerBenchmarkScreen extends Screen {
         String driver   = caps != null ? caps.version  : "Vulkan";
         MercurizerBenchmarkResult candidate = new MercurizerBenchmarkResult(largeBw, chunkBw, cpuScore,
                 Runtime.getRuntime().availableProcessors(),
-                renderer, driver, System.currentTimeMillis(), false,
+                renderer, driver, System.currentTimeMillis(),
                 roundTripNs, worstCov, lowConf, lbSize, sbSize);
         if (cpuProbe != null) {
             MercurizerBenchmark.setCpuProbe(candidate, cpuProbe);

@@ -46,7 +46,7 @@ public final class MercurizerBenchmark {
         return new MercurizerBenchmarkResult(
                 -1, -1, cpuScore, cores,
                 "Vulkan", "Vulkan",
-                System.currentTimeMillis(), false,
+                System.currentTimeMillis(),
                 0, cpuCov, lowConf, 0, 0);
     }
 
@@ -111,7 +111,7 @@ public final class MercurizerBenchmark {
         MercurizerBenchmarkResult result = new MercurizerBenchmarkResult(
                 largeBw, smallBw, cpuScore, cores,
                 caps.renderer, caps.version,
-                System.currentTimeMillis(), false,
+                System.currentTimeMillis(),
                 roundTripNs, worstCov, lowConf,
                 LARGE_SIZE, SMALL_SIZE);
         addProbes(result);
