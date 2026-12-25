@@ -77,11 +77,11 @@ public final class MercurizerReportInfo {
 
         long threshold = MercurizerTuning.getTextureAnimThresholdNs();
         out.add(String.format(Locale.ROOT, "Mercurizer: upload share %.1f%% (now %.1f%%), min budget %.2f ms (now %.2f ms), texture animation limit %s, "
-                        + "chunk threads %d, safe staging path %s, comparing against Sodium alone: %s, render scale: %s, heat guard: %s, distant mobs: %s, distant leaves: %s",
+                        + "chunk threads %d, comparing against Sodium alone: %s, render scale: %s, heat guard: %s, distant mobs: %s, distant leaves: %s",
                 MercurizerTuning.getBaseUploadFraction() * 100, MercurizerTuning.getUploadFraction() * 100,
                 MercurizerTuning.getBaseMinUploadBudgetNs() / 1e6, MercurizerTuning.getMinUploadBudgetNs() / 1e6,
                 threshold == Long.MAX_VALUE ? "off" : threshold / 1_000_000 + " ms",
-                MercurizerRuntimePolicy.getDefaultChunkWorkerCount(), yes(MercurizerRuntimePolicy.preferSafeStagingPath()),
+                MercurizerRuntimePolicy.getDefaultChunkWorkerCount(),
                 yes(MercurizerRuntimePolicy.isStockSodium()),
                 MercurizerRenderScale.describe(), MercurizerHeatGuard.describe(), MercurizerCrowdLimit.describe(), DistantLeaves.enabled() ? "simplified" : "full"));
         out.add(String.format(Locale.ROOT, "Meshing: on %s, recommended %s, shaders patched %s, shader patch allowed %s, shader fallback %s",

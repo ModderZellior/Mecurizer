@@ -112,7 +112,6 @@ public class MercurizerInfoScreen extends Screen {
                 if (result.isLowConfidence) confLine += " [LOW]";
                 lines.add(confLine);
             }
-            lines.add("Source: " + (result.isRefined ? "Refined (adaptive)" : "Synthetic"));
         } else {
             lines.add("No benchmark results yet");
         }
@@ -131,16 +130,8 @@ public class MercurizerInfoScreen extends Screen {
 
         lines.add("");
         lines.add("§Optimisation Status");
-        boolean safePath = MercurizerRuntimePolicy.preferSafeStagingPath();
-        lines.add("Safe staging path: " + (safePath ? "Active" : "Inactive"));
         lines.add("Dynamic upload scaling: " + (MercurizerConfig.isEnabled(config.dynamicUploadScaling) ? "Active" : "Off (config)"));
         lines.add("Texture animation throttle: " + (texThresh == Long.MAX_VALUE ? "Off" : "Active"));
-        MercurizerBenchmarkResult applied = MercurizerTuning.getLastResult();
-        if (!MercurizerConfig.isEnabled(config.adaptiveRefinement)) {
-            lines.add("Adaptive refinement: Off (config)");
-        } else if (applied != null) {
-            lines.add("Adaptive refinement: " + (applied.isRefined ? "Complete" : "Pending (play 2 min in stable scene)"));
-        }
 
         return lines;
     }

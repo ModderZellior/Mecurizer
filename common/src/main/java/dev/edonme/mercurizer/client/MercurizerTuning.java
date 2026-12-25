@@ -12,11 +12,6 @@ public final class MercurizerTuning {
     private static volatile MercurizerBenchmarkResult lastResult = null;
     private static volatile MercurizerBenchmarkResult latestRaw = null;
 
-    private static final long REFINEMENT_WINDOW_NS = 120_000_000_000L;
-    private static final int REFINEMENT_SAMPLES = 10;
-    private static final float PLATEAU_TOLERANCE = 0.05f;
-    private static final int PLATEAU_WINDOW = 3;
-
     private static volatile float baseUploadFraction = 0.25f;
     private static volatile long baseMinUploadBudgetNs = 500_000L;
     private static volatile long textureAnimThresholdNs = Long.MAX_VALUE;
@@ -72,11 +67,7 @@ public final class MercurizerTuning {
     public static void reapply() {
         MercurizerBenchmarkResult benchmark = appliedResult;
         if (benchmark == null) return;
-        MercurizerBenchmarkResult current = lastResult;
         apply(benchmark, appliedGameDirectory, false);
-        if (current != null && current.isRefined && !MercurizerConfig.hasMeasurementOverrides()) {
-            lastResult = current;
-        }
     }
 
     public static void apply(MercurizerBenchmarkResult result, File gameDirectory) {
@@ -154,65 +145,6 @@ public final class MercurizerTuning {
                 String.format("%.2f", uploadFraction),
                 uploadBudgetNs / 1000,
                 minUploadBudgetNs / 1000);
-    }
-
-    public static void checkRefinement(File gameDirectory) {
-        MercurizerBenchmarkResult lastResult = MercurizerTuning.lastResult;
-        if (lastResult == null) return;
-        if (!MercurizerConfig.isEnabled(MercurizerConfig.get().adaptiveRefinement)) return;
-        if (MercurizerConfig.hasMeasurementOverrides()) return;
-        if (MercurizerRuntimePolicy.isTestRunning()) return;
-        if (!MercurizerFrameTracker.isStable()) return;
-
-        float uploadFraction = MercurizerFrameTracker.getUploadFraction();
-        long uploadBudgetNs = MercurizerFrameTracker.getUploadBudgetNs();
-
-        long now = System.nanoTime();
-        if (MercurizerFrameTracker.stableStartNs < 0) {
-            MercurizerFrameTracker.stableStartNs = now;
-        }
-
-        MercurizerFrameTracker.stableFractionSum += uploadFraction;
-        MercurizerFrameTracker.stableBudgetSum += uploadBudgetNs;
-        MercurizerFrameTracker.stableSamples++;
-
-        if (now - MercurizerFrameTracker.stableStartNs < REFINEMENT_WINDOW_NS) return;
-        if (MercurizerFrameTracker.stableSamples < REFINEMENT_SAMPLES) {
-            MercurizerFrameTracker.resetRefinementWindow();
-            return;
-        }
-
-        float refinedFraction = MercurizerFrameTracker.stableFractionSum / MercurizerFrameTracker.stableSamples;
-        long refinedBudget = (long)(MercurizerFrameTracker.stableBudgetSum / MercurizerFrameTracker.stableSamples);
-        MercurizerFrameTracker.resetRefinementWindow();
-
-        if (MercurizerMobile.isMobile()) refinedFraction = Math.max(refinedFraction, uploadFraction);
-
-        if (refinedFraction < uploadFraction * 0.70f) {
-            LOGGER.warn("[Mercurizer] Refinement skipped, fraction dropped too far (thermal throttle suspected)");
-            MercurizerFrameTracker.resetRefinementWindow();
-            return;
-        }
-
-        MercurizerBenchmarkResult refined = new MercurizerBenchmarkResult(
-                lastResult.bufferUploadBandwidthMBps,
-                lastResult.smallBufferUploadBandwidthMBps,
-                lastResult.cpuThroughputMOpsPerSec,
-                lastResult.availableProcessors,
-                lastResult.rendererAtBenchmarkTime,
-                lastResult.driverVersionAtBenchmarkTime,
-                System.currentTimeMillis(),
-                true,
-                lastResult.smallBufferRoundTripNs,
-                lastResult.benchmarkConfidenceScore,
-                lastResult.isLowConfidence,
-                lastResult.largeBufferSizeBytes,
-                lastResult.smallBufferSizeBytes);
-
-        MercurizerBenchmarkStore.updateLatestRefined(refined, gameDirectory);
-        MercurizerTuning.lastResult = refined;
-        LOGGER.info("[Mercurizer] Refined tuning saved, fraction={}, budget={}us",
-                String.format("%.2f", refinedFraction), refinedBudget / 1000);
     }
 
     private static float gpuMultiplier(String renderer) {

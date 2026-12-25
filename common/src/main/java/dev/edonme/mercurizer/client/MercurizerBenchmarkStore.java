@@ -6,6 +6,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,6 +30,30 @@ public final class MercurizerBenchmarkStore {
         int gameStartCount = 0;
     }
 
+    // every graphics card keeps its own numbers
+    public static void useDevice(String device, File gameDirectory) {
+        MercurizerBenchmarkResult latest = loadLatest(gameDirectory);
+        if (device == null || latest != null && device.equals(latest.rendererAtBenchmarkTime)) return;
+        Path dir = new File(gameDirectory, DIR).toPath();
+        Path active = dir.resolve(activeFile);
+        Path stored = dir.resolve(deviceFile(device));
+        try {
+            if (latest != null) {
+                Files.move(active, dir.resolve(deviceFile(latest.rendererAtBenchmarkTime)), StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (Files.exists(stored)) {
+                Files.move(stored, active, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (latest != null) LOGGER.info("[Mercurizer] GPU changed from {} to {}", latest.rendererAtBenchmarkTime, device);
+        } catch (IOException e) {
+            LOGGER.warn("[Mercurizer] Could not switch the stored benchmark to {}: {}", device, e.getMessage());
+        }
+    }
+
+    private static String deviceFile(String device) {
+        return activeFile.replace(".json", "-" + String.valueOf(device).replaceAll("[^A-Za-z0-9]+", "-") + ".json");
+    }
+
     public static boolean needsBenchmark(MercurizerCapabilities caps, File gameDirectory) {
         MercurizerBenchmarkResult latest = loadLatest(gameDirectory);
         if (latest == null) return true;
@@ -44,13 +71,6 @@ public final class MercurizerBenchmarkStore {
         }
         w.history.add(0, result);
         if (w.history.size() > MAX_HISTORY) w.history = new ArrayList<>(w.history.subList(0, MAX_HISTORY));
-        writeWrapper(w, gameDirectory);
-    }
-
-    public static void updateLatestRefined(MercurizerBenchmarkResult refined, File gameDirectory) {
-        HistoryWrapper w = loadWrapper(gameDirectory);
-        if (!w.history.isEmpty()) w.history.set(0, refined);
-        else w.history.add(refined);
         writeWrapper(w, gameDirectory);
     }
 
@@ -145,7 +165,7 @@ public final class MercurizerBenchmarkStore {
                 finalLargeBw, finalSmallBw,
                 cpuScore, latest.availableProcessors,
                 latest.rendererAtBenchmarkTime, latest.driverVersionAtBenchmarkTime,
-                latest.benchmarkTimestamp, latest.isRefined,
+                latest.benchmarkTimestamp,
                 finalRoundTrip, latest.benchmarkConfidenceScore, latest.isLowConfidence,
                 latest.largeBufferSizeBytes, latest.smallBufferSizeBytes);
         for (int i = 0; i < n; i++) {
