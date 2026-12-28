@@ -4,50 +4,15 @@ public final class MercurizerRuntimePolicy {
     private static final boolean SAFE_STAGING_PATH = Boolean.TRUE.equals(MercurizerConfig.get().safeStagingPath);
 
     private static volatile int defaultChunkWorkerCount = -1;
-    private static volatile boolean stockSodium = false;
-    public static final int SODIUM_UPLOAD_SHARE = 1, SODIUM_MIN_BUDGET = 2, HELD_UPLOAD = 4, SODIUM_CHUNK_THREADS = 8,
-            SODIUM_TEXTURES = 16, SODIUM_SORTING = 32, SAFE_PATH_OFF = 64;
-    private static volatile int testChanges = 0;
-    private static volatile boolean testRunning = false;
     private static volatile int sodiumChunkWorkerCount = -1;
+
+    private static final double SLOW_FRAME = 1.5;
 
     private MercurizerRuntimePolicy() {
     }
 
     public static boolean preferSafeStagingPath() {
-        return safePath();
-    }
-
-    public static boolean isStockSodium() {
-        return stockSodium;
-    }
-
-    public static void setStockSodium(boolean stock) {
-        stockSodium = stock;
-    }
-
-    private static boolean safePath() {
-        return SAFE_STAGING_PATH && !isStockSodium() && (testChanges & SAFE_PATH_OFF) == 0;
-    }
-
-    public static boolean usesSodium(int feature) {
-        return isStockSodium() || (testChanges & feature) != 0;
-    }
-
-    public static boolean hasTestChange(int change) {
-        return (testChanges & change) != 0;
-    }
-
-    public static void setTestChanges(int changes) {
-        testChanges = changes;
-    }
-
-    public static boolean isTestRunning() {
-        return testRunning;
-    }
-
-    public static void setTestRunning(boolean running) {
-        testRunning = running;
+        return SAFE_STAGING_PATH;
     }
 
     public static int getSodiumChunkWorkerCount() {
@@ -55,7 +20,7 @@ public final class MercurizerRuntimePolicy {
     }
 
     public static int getEffectiveCpuRenderAheadLimit(int configuredLimit) {
-        if (safePath()) {
+        if (preferSafeStagingPath()) {
             return Math.min(configuredLimit, 1);
         }
         return configuredLimit;
@@ -63,9 +28,8 @@ public final class MercurizerRuntimePolicy {
 
     public static int getEffectiveChunkWorkerCount(int sodiumDefault) {
         sodiumChunkWorkerCount = sodiumDefault;
-        if (usesSodium(SODIUM_CHUNK_THREADS)) return sodiumDefault;
         int cores = Runtime.getRuntime().availableProcessors();
-        defaultChunkWorkerCount = safePath() ? 1 : Math.min(sodiumDefault, Math.max(1, cores / 2));
+        defaultChunkWorkerCount = preferSafeStagingPath() ? 1 : Math.min(sodiumDefault, Math.max(1, cores / 2));
         if (MercurizerMobile.isMobile()) {
             defaultChunkWorkerCount = Math.min(defaultChunkWorkerCount, MercurizerMobile.chunkWorkerLimit(cores));
         }
@@ -79,14 +43,15 @@ public final class MercurizerRuntimePolicy {
     public static int getDefaultChunkWorkerCount() {
         if (defaultChunkWorkerCount > 0) return defaultChunkWorkerCount;
         if (MercurizerMobile.isMobile()) return MercurizerMobile.chunkWorkerLimit(Runtime.getRuntime().availableProcessors());
-        return safePath() ? 1 : Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
+        return preferSafeStagingPath() ? 1 : Math.max(1, Runtime.getRuntime().availableProcessors() / 2);
     }
 
     public static boolean shouldAnimateVisibleTexturesThisFrame(long frameTimeNanos) {
-        if (usesSodium(SODIUM_TEXTURES)) return true;
-        if (safePath() && MercurizerConfig.get().textureAnimThresholdMs == null) {
-            return frameTimeNanos < 33_000_000L;
+        long limit = MercurizerTuning.getTextureAnimThresholdNs();
+        if (MercurizerConfig.get().textureAnimThresholdMs == null) {
+            if (preferSafeStagingPath()) limit = 33_000_000L;
+            limit = Math.max(limit, (long) (MercurizerFrameTracker.getRecentMeanFrameTimeNs() * SLOW_FRAME));
         }
-        return frameTimeNanos < MercurizerTuning.getTextureAnimThresholdNs();
+        return frameTimeNanos < limit;
     }
 }

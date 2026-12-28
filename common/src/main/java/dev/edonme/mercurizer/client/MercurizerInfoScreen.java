@@ -1,9 +1,12 @@
 package dev.edonme.mercurizer.client;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,13 +15,13 @@ public class MercurizerInfoScreen extends Screen {
     private final Screen returnScreen;
 
     public MercurizerInfoScreen(Screen returnScreen) {
-        super(Component.literal("Mercurizer Details"));
+        super(Component.translatable("mercurizer.info.title"));
         this.returnScreen = returnScreen;
     }
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 - 100, this.height - 28, 200, 20)
                 .build());
     }
@@ -35,111 +38,52 @@ public class MercurizerInfoScreen extends Screen {
 
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 12, 0xFFFFFF55);
 
+        List<Component> lines = buildLines();
+        int columnWidth = this.width - 40;
+        boolean twoColumns = 30 + heightOf(lines, columnWidth) > this.height - 36;
+        if (twoColumns) columnWidth = this.width / 2 - 30;
         int x = 20;
         int y = 30;
-        int bottom = this.height - 36;
-        List<String> lines = buildLines();
-        int needed = 0;
-        for (String line : lines) needed += line.isEmpty() ? 4 : 10;
-        int split = needed > bottom - y ? lines.indexOf("§Active Tuning") : -1;
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
-            if (i == split) {
+        for (Component line : lines) {
+            if (twoColumns && line.equals(heading("tuning"))) {
                 x = this.width / 2 + 10;
                 y = 30;
             }
-            if (line.isEmpty()) {
+            if (line == CommonComponents.EMPTY) {
                 y += 4;
-            } else if (line.startsWith("§")) {
-                graphics.drawString(this.font, line.substring(1), x, y, 0xFFAAAAAA);
-                y += 10;
-            } else {
-                graphics.drawString(this.font, line, x, y, 0xFFFFFFFF);
+                continue;
+            }
+            for (FormattedCharSequence part : this.font.split(line, columnWidth)) {
+                graphics.drawString(this.font, part, x, y, 0xFFFFFFFF);
                 y += 10;
             }
         }
     }
 
-    private List<String> buildLines() {
-        List<String> lines = new ArrayList<>();
-        MercurizerCapabilities caps = MercurizerCapabilities.getCached();
+    private int heightOf(List<Component> lines, int columnWidth) {
+        int height = 0;
+        for (Component line : lines) height += line == CommonComponents.EMPTY ? 4 : this.font.split(line, columnWidth).size() * 10;
+        return height;
+    }
 
-        lines.add("§Hardware");
-        String mobile = MercurizerMobile.describe();
-        if (mobile != null) lines.add("Device: " + mobile + " (phone settings active)");
-        if (caps != null) {
-            lines.add("GPU: " + caps.renderer);
-            lines.add("Vendor: " + caps.vendor);
-            lines.add("Driver: " + caps.version);
-            if (caps.totalVramMb > 0) lines.add("VRAM: " + caps.totalVramMb + " MB");
-            lines.add("Type: " + (caps.isIntegratedGpu() ? "Integrated GPU" : "Dedicated GPU"));
-        } else {
-            lines.add("Hardware info unavailable (Vulkan backend or not yet probed)");
-        }
-
-        lines.add("");
-        lines.add("§Benchmark");
-        MercurizerBenchmarkResult result = MercurizerTuning.getLatestRaw();
-        if (result != null) {
-            if (result.bufferUploadBandwidthMBps >= 0) {
-                lines.add(String.format("GPU upload: %.0f MB/s (large), %.0f MB/s (small)",
-                        result.bufferUploadBandwidthMBps, result.smallBufferUploadBandwidthMBps));
-                if (result.smallBufferRoundTripNs > 0) {
-                    lines.add(String.format("Round-trip latency: %.2f ms", result.smallBufferRoundTripNs / 1_000_000.0));
-                }
-            }
-            lines.add(String.format("CPU score: %.0f x %d threads",
-                    result.cpuThroughputMOpsPerSec, result.availableProcessors));
-            if (result.cpuSingleSectionsPerMs > 0) {
-                lines.add(String.format("Chunk building: %.1f sections/ms (1 thread), %.0f (all threads)",
-                        result.cpuSingleSectionsPerMs, result.cpuMultiSectionsPerMs));
-            }
-            if (result.trianglesPerMs > 0) {
-                lines.add(result.fillMPixelsPerMs > 0
-                        ? String.format("GPU: %.0f Mpx/ms fill, %.1f M triangles/ms", result.fillMPixelsPerMs, result.trianglesPerMs / 1_000_000.0)
-                        : String.format("GPU: %.1f M triangles/ms", result.trianglesPerMs / 1_000_000.0));
-            }
-            lines.add("Limited by: " + MercurizerBottleneck.describe());
-            String advice = MercurizerBottleneck.advice();
-            if (advice != null) lines.add(advice);
-            if (result.benchmarkConfidenceScore > 0) {
-                String conf = result.isLowConfidence
-                        ? String.format("Confidence: LOW (CoV %.0f%%), re-run recommended", result.benchmarkConfidenceScore * 100)
-                        : String.format("Confidence: Good (CoV %.0f%%)", result.benchmarkConfidenceScore * 100);
-                lines.add(conf);
-            }
-        } else {
-            lines.add("No benchmark results yet");
-        }
-
-        lines.add("");
-        lines.add("§Active Tuning");
-        MercurizerConfig.Values config = MercurizerConfig.get();
-        if (MercurizerTuning.hasOwnUploadLimit()) {
-            lines.add(String.format("Upload fraction: %.1f%%", MercurizerTuning.getBaseUploadFraction() * 100)
-                    + configured(config.uploadFractionPercent));
-            lines.add(String.format("Min upload budget: %.3f ms", MercurizerTuning.getBaseMinUploadBudgetNs() / 1_000_000.0)
-                    + configured(config.minUploadBudgetMs));
-        } else {
-            lines.add("Chunk loading: Sodium's pace");
-        }
-        long texThresh = MercurizerTuning.getTextureAnimThresholdNs();
-        lines.add("Texture animation: " + (texThresh == Long.MAX_VALUE
-                ? "Always on" : String.format("%.0f ms threshold", texThresh / 1_000_000.0))
-                + configured(config.textureAnimThresholdMs));
-
-        lines.add("");
-        lines.add("§Optimisation Status");
-        boolean safePath = MercurizerRuntimePolicy.preferSafeStagingPath();
-        lines.add("Safe staging path: " + (safePath ? "Active" : "Inactive"));
-        lines.add("Dynamic upload scaling: " + (!MercurizerTuning.hasOwnUploadLimit() ? "Not in use" : MercurizerConfig.isEnabled(config.dynamicUploadScaling) ? "Active" : "Off (config)"));
-        lines.add("Texture animation throttle: " + (texThresh == Long.MAX_VALUE ? "Off" : "Active"));
-
+    private static List<Component> buildLines() {
+        List<Component> lines = new ArrayList<>();
+        lines.add(heading("hardware"));
+        lines.addAll(MercurizerSystemInfo.hardware());
+        lines.add(CommonComponents.EMPTY);
+        lines.add(heading("benchmark"));
+        lines.addAll(MercurizerSystemInfo.benchmark());
+        lines.add(CommonComponents.EMPTY);
+        lines.add(heading("tuning"));
+        lines.addAll(MercurizerSystemInfo.tuning());
+        lines.add(CommonComponents.EMPTY);
+        lines.add(heading("status"));
+        lines.addAll(MercurizerSystemInfo.status());
         return lines;
     }
 
-    private static String configured(Object override) {
-        return override != null ? " (config)" : "";
+    private static Component heading(String group) {
+        return Component.translatable("mercurizer.info.group." + group).withStyle(ChatFormatting.GRAY);
     }
 
     @Override

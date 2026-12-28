@@ -1,11 +1,11 @@
 package dev.edonme.mercurizer.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
 import java.util.Arrays;
-import java.util.Locale;
 
 public final class MercurizerBottleneck {
     public enum Kind { UNKNOWN, CPU, GPU, BALANCED, VSYNC, LIMIT, CAPPED }
@@ -26,7 +26,6 @@ public final class MercurizerBottleneck {
     private static int measureFramesLeft = 0;
     private static long nextMeasure = 0;
     private static boolean measuring = false;
-    private static volatile boolean alwaysMeasure = false;
 
     private static final long[] frameNs = new long[WINDOW];
     private static final long[] swapNs = new long[WINDOW];
@@ -63,7 +62,6 @@ public final class MercurizerBottleneck {
     }
 
     private static void updateMeasuring() {
-        boolean always = alwaysMeasure || MercurizerTestRecorder.isRecording();
         long now = System.nanoTime();
         if (measureFramesLeft > 0) {
             measureFramesLeft--;
@@ -71,7 +69,7 @@ public final class MercurizerBottleneck {
             measureFramesLeft = MEASURE_FRAMES;
             nextMeasure = now + MEASURE_INTERVAL_NS;
         }
-        boolean next = always || measureFramesLeft > 0;
+        boolean next = measureFramesLeft > 0;
         if (next && !measuring) {
             index = 0;
             count = 0;
@@ -213,10 +211,6 @@ public final class MercurizerBottleneck {
         return (double) (sorted[count * 9 / 10] - sorted[count / 10]) / mid;
     }
 
-    public static void setAlwaysMeasure(boolean always) {
-        alwaysMeasure = always;
-    }
-
     public static Kind getKind() {
         return kind;
     }
@@ -232,22 +226,26 @@ public final class MercurizerBottleneck {
     public static String advice() {
         Minecraft mc = Minecraft.getInstance();
         return switch (kind) {
-            case CPU -> String.format("Tip: lower simulation distance (%d), lighter graphics won't help", mc.options.simulationDistance().get());
-            case GPU -> String.format("Tip: lower render distance (%d) or turn off improved transparency", mc.options.renderDistance().get());
-            case BALANCED -> String.format("Tip: lower render distance (%d) first", mc.options.renderDistance().get());
+            case CPU -> I18n.get("mercurizer.advice.cpu", mc.options.simulationDistance().get());
+            case GPU -> I18n.get("mercurizer.advice.gpu", mc.options.renderDistance().get());
+            case BALANCED -> I18n.get("mercurizer.advice.balanced", mc.options.renderDistance().get());
             default -> null;
         };
     }
 
+    public static boolean isMeasured() {
+        return kind != Kind.UNKNOWN;
+    }
+
     public static String describe() {
         return switch (kind) {
-            case CPU -> "CPU (graphics card is waiting)";
-            case GPU -> "graphics card";
-            case BALANCED -> "CPU and graphics card about equally";
-            case VSYNC -> "VSync (monitor refresh rate)";
-            case LIMIT -> "frame rate limit (Max Framerate or AFK)";
-            case CAPPED -> String.format(Locale.ROOT, "a cap outside the game at %.0f FPS (driver, monitor or another mod)", cappedFps);
-            default -> "not measured yet";
+            case CPU -> I18n.get("mercurizer.limit.cpu");
+            case GPU -> I18n.get("mercurizer.limit.gpu");
+            case BALANCED -> I18n.get("mercurizer.limit.balanced");
+            case VSYNC -> I18n.get("mercurizer.limit.vsync");
+            case LIMIT -> I18n.get("mercurizer.limit.limit");
+            case CAPPED -> I18n.get("mercurizer.limit.capped", Math.round(cappedFps));
+            default -> I18n.get("mercurizer.limit.unknown");
         };
     }
 }

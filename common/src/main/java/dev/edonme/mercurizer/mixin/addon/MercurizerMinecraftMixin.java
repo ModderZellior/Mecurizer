@@ -6,13 +6,10 @@ import com.mojang.blaze3d.TracyFrameCapture;
 import com.mojang.blaze3d.platform.Window;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import dev.edonme.mercurizer.client.MercurizerBottleneck;
-import dev.edonme.mercurizer.client.MercurizerHeatGuard;
 import dev.edonme.mercurizer.client.mesh.MercurizerShaderGuard;
 import dev.edonme.mercurizer.client.MercurizerMobile;
 import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
-import dev.edonme.mercurizer.client.MercurizerTestHooks;
-import dev.edonme.mercurizer.client.MercurizerTestRecorder;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.profiling.Profiler;
@@ -35,14 +32,11 @@ public class MercurizerMinecraftMixin {
     @Inject(method = "runTick", at = @At("HEAD"))
     private void preRender(boolean tick, CallbackInfo ci) {
         MercurizerShaderGuard.beforeFrame();
-        MercurizerHeatGuard.tick();
         long now = System.nanoTime();
         if (this.lastFrameStart != 0) {
             long frameNs = now - this.lastFrameStart;
             MercurizerStutterAnalyzer.onFrameFinished(frameNs);
             MercurizerBottleneck.onFrameFinished(frameNs);
-            MercurizerTestRecorder.onFrameFinished(frameNs);
-            MercurizerTestHooks.onFrame(frameNs);
             MercurizerMobile.onFrame(Minecraft.getInstance());
         }
         this.lastFrameStart = now;
@@ -72,11 +66,6 @@ public class MercurizerMinecraftMixin {
         long start = System.nanoTime();
         original.call(window, capture);
         MercurizerBottleneck.recordSwap(System.nanoTime() - start);
-    }
-
-    @Inject(method = "tick", at = @At("TAIL"))
-    private void tickTestTools(CallbackInfo ci) {
-        MercurizerTestHooks.onTick();
     }
 
     @Inject(method = "runTick", at = @At("RETURN"))

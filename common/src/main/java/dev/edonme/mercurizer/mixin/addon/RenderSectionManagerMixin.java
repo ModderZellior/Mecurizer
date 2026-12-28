@@ -37,8 +37,8 @@ public class RenderSectionManagerMixin {
     @Unique private int effortBudget = Integer.MAX_VALUE;
     @Unique private int highEffortGranted;
     @Unique private long updateStart;
+    @Unique private long uploadStart;
 
-    // sodium can skip the other hook
 
     @Inject(method = "destroy", at = @At("RETURN"))
     private void forgetSections(CallbackInfo ci) {
@@ -46,6 +46,11 @@ public class RenderSectionManagerMixin {
         MergeStats.clear();
         SectionMerger.forgetAll();
         MercurizerMeshing.forgetPending();
+    }
+
+    @Inject(method = "onSectionRemoved", at = @At("RETURN"))
+    private void forgetSection(int x, int y, int z, CallbackInfo ci) {
+        MercurizerMeshing.forgetSection(x, y, z);
     }
 
     @Inject(method = "updateChunks", at = @At("HEAD"))
@@ -69,7 +74,7 @@ public class RenderSectionManagerMixin {
 
         MercurizerFrameTracker.record(this.lastFrameDuration);
         MercurizerBenchmarkController.loadStored();
-        if (!MercurizerTuning.hasOwnUploadLimit() || MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) {
+        if (!MercurizerTuning.hasOwnUploadLimit()) {
             this.effortBudget = Integer.MAX_VALUE;
             return;
         }
@@ -119,6 +124,16 @@ public class RenderSectionManagerMixin {
     @Inject(method = "updateChunks", at = @At("RETURN"))
     private void recordUpdateTime(CallbackInfo ci) {
         MercurizerStutterAnalyzer.addChunkTime(System.nanoTime() - this.updateStart);
+    }
+
+    @Inject(method = "uploadChunks", at = @At("HEAD"))
+    private void startUpload(CallbackInfo ci) {
+        this.uploadStart = System.nanoTime();
+    }
+
+    @Inject(method = "uploadChunks", at = @At("RETURN"))
+    private void recordUploadTime(CallbackInfo ci) {
+        MercurizerStutterAnalyzer.addChunkTime(System.nanoTime() - this.uploadStart);
     }
 
     @Inject(method = "tickVisibleRenders", at = @At("HEAD"), cancellable = true)
