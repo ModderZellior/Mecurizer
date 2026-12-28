@@ -30,7 +30,6 @@ public final class MercurizerBenchmarkStore {
         int gameStartCount = 0;
     }
 
-    // every graphics card keeps its own numbers
     public static void useDevice(String device, File gameDirectory) {
         MercurizerBenchmarkResult latest = loadLatest(gameDirectory);
         if (device == null || latest != null && device.equals(latest.rendererAtBenchmarkTime)) return;
@@ -59,7 +58,7 @@ public final class MercurizerBenchmarkStore {
         if (latest == null) return true;
         if (latest.cpuThroughputMOpsPerSec <= 0) return true;
         if (latest.cpuSingleSectionsPerMs <= 0) return true;
-        if (latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx <= 0) return true;
+        if (latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx == 0) return true;
         return !caps.renderer.equals(latest.rendererAtBenchmarkTime) ||
                !caps.version.equals(latest.driverVersionAtBenchmarkTime);
     }
@@ -174,6 +173,9 @@ public final class MercurizerBenchmarkStore {
                 copyProbes(r, averaged);
                 break;
             }
+        }
+        for (int i = 0; i < n && averaged.mergeShaderNsPerMpx <= 0; i++) {
+            if (history.get(i).mergeShaderNsPerMpx > 0) averaged.mergeShaderNsPerMpx = history.get(i).mergeShaderNsPerMpx;
         }
         return averaged;
     }

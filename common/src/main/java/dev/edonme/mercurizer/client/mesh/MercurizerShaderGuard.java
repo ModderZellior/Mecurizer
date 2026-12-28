@@ -38,7 +38,7 @@ public final class MercurizerShaderGuard {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) mc.levelRenderer.invalidateCompiledGeometry(mc.level, mc.options, mc.gameRenderer.mainCamera(), mc.getBlockColors());
         if (mc.player != null) {
-            mc.player.sendSystemMessage(Component.literal("[Mercurizer] Face merging turned off: another mod changes Sodium's terrain shader."));
+            mc.player.sendSystemMessage(Component.translatable("mercurizer.meshing_off"));
         }
     }
 }

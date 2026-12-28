@@ -6,14 +6,10 @@ import dev.edonme.mercurizer.client.MercurizerCapabilities;
 import dev.edonme.mercurizer.client.MercurizerIGpuWarningScreen;
 import dev.edonme.mercurizer.client.MercurizerVulkanDeviceInfo;
 import dev.edonme.mercurizer.client.MercurizerVulkanProbe;
-import dev.edonme.mercurizer.client.MercurizerFeatureScreen;
+import dev.edonme.mercurizer.client.MercurizerMenuButton;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -40,35 +36,12 @@ public abstract class MercurizerTitleScreenMixin extends Screen {
         MercurizerCapabilities caps = MercurizerCapabilities.getCached();
         MercurizerVulkanDeviceInfo vkInfo = caps == null ? MercurizerVulkanProbe.probe() : null;
         if (MercurizerIGpuWarningScreen.shouldShow(caps, vkInfo)) {
-            Screen screen = caps != null
-                    ? new MercurizerIGpuWarningScreen((Screen) (Object) this)
-                    : new MercurizerIGpuWarningScreen((Screen) (Object) this, vkInfo);
-            mc.setScreenAndShow(screen);
+            mc.setScreenAndShow(new MercurizerIGpuWarningScreen((Screen) (Object) this, caps != null || vkInfo != null));
         }
     }
 
     @Inject(method = "init", at = @At("TAIL"))
     private void addMercurizerButton(CallbackInfo ci) {
-        Screen self = (Screen) (Object) this;
-        SpriteIconButton btn = SpriteIconButton.builder(
-                Component.literal("Mercurizer Settings"), b -> Minecraft.getInstance().setScreenAndShow(new MercurizerFeatureScreen(self)), true)
-                .sprite(Identifier.fromNamespaceAndPath("mercurizer", "icon/mercurizer"), 15, 15)
-                .size(20, 20)
-                .tooltip(Component.literal("Mercurizer"))
-                .build();
-
-        java.util.OptionalInt rowY = this.children().stream()
-                .filter(c -> c instanceof AbstractWidget w && w.getWidth() == 20 && w.getHeight() == 20)
-                .mapToInt(c -> ((AbstractWidget) c).getY())
-                .findFirst();
-        int iconRowY = rowY.orElse(this.height / 4 + 48);
-        int leftmostX = this.children().stream()
-                .filter(c -> c instanceof AbstractWidget w && w.getWidth() == 20 && w.getHeight() == 20 && w.getY() == iconRowY)
-                .mapToInt(c -> ((AbstractWidget) c).getX())
-                .min()
-                .orElse(this.width / 2 - 84);
-
-        btn.setPosition(leftmostX - 24, iconRowY);
-        addRenderableWidget(btn);
+        addRenderableWidget(MercurizerMenuButton.create((Screen) (Object) this));
     }
 }

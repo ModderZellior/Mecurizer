@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(SkyRenderer.class)
 public abstract class RenderScaleSkyMixin {
-    // the sky keeps the target it got at startup
     @ModifyExpressionValue(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderTarget:Lcom/mojang/blaze3d/pipeline/RenderTarget;", opcode = Opcodes.GETFIELD))
     private RenderTarget mercurizer$scaledSky(RenderTarget original) {
         RenderTarget scaled = MercurizerRenderScale.redirect();

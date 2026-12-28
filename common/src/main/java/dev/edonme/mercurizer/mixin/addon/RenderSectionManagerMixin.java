@@ -25,8 +25,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class RenderSectionManagerMixin {
     @Shadow private long lastFrameDuration;
     @Unique private long merc$uploadStartNs = -1;
+    @Unique private long merc$scheduleNs;
 
-    // sodium can skip the other hook
 
     @Inject(method = "destroy", at = @At("RETURN"))
     private void forgetSections(CallbackInfo ci) {
@@ -34,6 +34,11 @@ public class RenderSectionManagerMixin {
         MergeStats.clear();
         SectionMerger.forgetAll();
         MercurizerMeshing.forgetPending();
+    }
+
+    @Inject(method = "onSectionRemoved", at = @At("RETURN"))
+    private void forgetSection(int x, int y, int z, CallbackInfo ci) {
+        MercurizerMeshing.forgetSection(x, y, z);
     }
 
     @Inject(method = "updateChunks", at = @At("HEAD"))
@@ -59,9 +64,20 @@ public class RenderSectionManagerMixin {
     }
 
     @Inject(method = "updateChunks", at = @At("RETURN"))
+    private void recordSchedule(CallbackInfo ci) {
+        merc$scheduleNs = System.nanoTime() - merc$uploadStartNs;
+    }
+
+    @Inject(method = "processChunkBuilds", at = @At("HEAD"))
+    private void startUpload(CallbackInfo ci) {
+        merc$uploadStartNs = System.nanoTime();
+    }
+
+    @Inject(method = "processChunkBuilds", at = @At("RETURN"))
     private void recordUploadComplete(CallbackInfo ci) {
         if (merc$uploadStartNs > 0) {
-            long uploadNs = System.nanoTime() - merc$uploadStartNs;
+            long uploadNs = System.nanoTime() - merc$uploadStartNs + merc$scheduleNs;
+            merc$scheduleNs = 0;
             long targetNs = this.lastFrameDuration > 0 ? this.lastFrameDuration : 16_666_666L;
             MercurizerFrameTracker.onUploadComplete(uploadNs, targetNs);
             MercurizerStutterAnalyzer.addChunkTime(uploadNs);
@@ -77,13 +93,11 @@ public class RenderSectionManagerMixin {
 
     @ModifyConstant(method = "updateChunks", constant = @Constant(floatValue = 0.3f, ordinal = 0))
     private float modifyUploadFraction(float original) {
-        if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) return original;
         return MercurizerTuning.getUploadFraction();
     }
 
     @ModifyConstant(method = "updateChunks", constant = @Constant(longValue = 10_000_000L, ordinal = 0))
     private long modifyMinUploadBudget(long original) {
-        if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_MIN_BUDGET)) return original;
         return MercurizerTuning.getMinUploadBudgetNs();
     }
 }
