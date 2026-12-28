@@ -26,7 +26,6 @@ public final class MercurizerBenchmarkStore {
         int gameStartCount = 0;
     }
 
-    // every graphics card keeps its own numbers
     public static void useDevice(String device, File gameDirectory) {
         MercurizerBenchmarkResult latest = loadLatest(gameDirectory);
         if (device == null || latest != null && device.equals(latest.rendererAtBenchmarkTime)) return;

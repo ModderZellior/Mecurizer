@@ -1,6 +1,7 @@
 package dev.edonme.mercurizer.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.server.IntegratedServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,6 +10,7 @@ import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 public final class MercurizerStutterAnalyzer {
@@ -162,17 +164,11 @@ public final class MercurizerStutterAnalyzer {
     }
 
     public static String getSummary() {
-        if (total == 0) return "No stutters detected this session.";
-        StringBuilder sb = new StringBuilder();
-        sb.append(total).append(" stutter").append(total == 1 ? "" : "s").append(" this session");
-        Cause top = null;
+        if (total == 0) return I18n.get("mercurizer.stutter.none");
+        Cause top = Cause.GC;
         for (Cause c : Cause.values()) {
-            if (top == null || getCount(c) > getCount(top)) top = c;
+            if (getCount(c) > getCount(top)) top = c;
         }
-        sb.append(", mostly ").append(top.label).append(" (").append(getCount(top)).append(")");
-        if (getCount(Cause.MEMORY) + getCount(Cause.GC) > total / 3) {
-            sb.append(". Tip: give Minecraft more RAM (4 GB or more).");
-        }
-        return sb.toString();
+        return I18n.get(total == 1 ? "mercurizer.stutter.one" : "mercurizer.stutter.many", total, I18n.get("mercurizer.stutter." + top.name().toLowerCase(Locale.ROOT)), getCount(top));
     }
 }
