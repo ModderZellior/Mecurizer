@@ -17,7 +17,6 @@ public final class MercurizerCrowdLimit {
     private static final int HOLD = 60;
 
     private static int step;
-    private static int forced = -1;
     private static int drawn, hidden;
     private static int hiddenPerFrame;
     private static int downStreak, upStreak, checkWindows, holdWindows, tries;
@@ -32,13 +31,9 @@ public final class MercurizerCrowdLimit {
         return configured != null && configured;
     }
 
-    static void force(int blocks) {
-        forced = blocks;
-    }
-
     public static boolean keep(Entity entity, double cameraX, double cameraY, double cameraZ) {
         if (!(entity instanceof Mob mob)) return true;
-        int limit = forced >= 0 ? forced : STEPS[step];
+        int limit = STEPS[step];
         if (limit > 0 && entity.distanceToSqr(cameraX, cameraY, cameraZ) > (double) limit * limit && !important(mob)) {
             hidden++;
             return false;
@@ -56,7 +51,7 @@ public final class MercurizerCrowdLimit {
         int drawnNow = drawn / WINDOW_FRAMES;
         hiddenPerFrame = hidden / WINDOW_FRAMES;
         drawn = hidden = 0;
-        if (!enabled() || MercurizerRuntimePolicy.isTestRunning()) {
+        if (!enabled()) {
             step = 0;
             downStreak = upStreak = checkWindows = holdWindows = tries = 0;
             return;
@@ -95,8 +90,8 @@ public final class MercurizerCrowdLimit {
     }
 
     static String describe() {
-        if (forced < 0 && !enabled()) return "off";
-        int limit = forced >= 0 ? forced : STEPS[step];
+        if (!enabled()) return "off";
+        int limit = STEPS[step];
         return limit == 0 ? "on, no limit needed" : "up to " + limit + " blocks, " + hiddenPerFrame + " mobs left out";
     }
 }

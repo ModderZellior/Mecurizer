@@ -52,6 +52,12 @@ public final class SectionMerger {
         return FAST_SECTIONS;
     }
 
+    static void forget(long section) {
+        FAST_SECTIONS.remove(section);
+        DistantLeaves.thinned().remove(section);
+        DistantLeaves.whole().remove(section);
+    }
+
     public static void forgetAll() {
         FAST_SECTIONS.clear();
         DistantLeaves.thinned().clear();
@@ -189,7 +195,7 @@ public final class SectionMerger {
     }
 
     private boolean pays(int mergedQuads) {
-        if (MercurizerMobile.isMobile() || !MeshingDial.hasProbe() || MercurizerMeshing.isMergeAll()) return true;
+        if (MercurizerMobile.isMobile() || !MeshingDial.hasProbe()) return true;
         double payoff = MeshingDial.payoffDistance(kept - mergedQuads, kept, faces);
         boolean pays = distance >= payoff;
         MercurizerMeshing.notePayoff(section, pays, payoff);
