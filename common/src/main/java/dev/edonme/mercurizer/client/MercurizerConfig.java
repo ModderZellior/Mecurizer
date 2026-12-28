@@ -38,7 +38,6 @@ public final class MercurizerConfig {
         public Boolean stutterAnalysis;
         public Boolean distanceMeshing;
         public Boolean renderScale;
-        public Boolean heatGuard;
         public Boolean crowdLimit;
         public Boolean distantLeaves;
 
@@ -48,7 +47,7 @@ public final class MercurizerConfig {
                     && dynamicUploadScaling == null && antiStutter == null && vsyncConservative == null
                     && chunkBuilderThreads == null && safeStagingPath == null
                     && stutterAnalysis == null
-                    && distanceMeshing == null && renderScale == null && heatGuard == null && crowdLimit == null && distantLeaves == null;
+                    && distanceMeshing == null && renderScale == null && crowdLimit == null && distantLeaves == null;
         }
     }
 

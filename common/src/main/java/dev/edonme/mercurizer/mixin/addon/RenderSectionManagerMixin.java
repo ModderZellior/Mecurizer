@@ -26,8 +26,9 @@ public class RenderSectionManagerMixin {
     @Shadow private long lastFrameDuration;
     @Unique
     private long updateStart;
+    @Unique
+    private long uploadStart;
 
-    // sodium can skip the other hook
 
     @Inject(method = "destroy", at = @At("RETURN"))
     private void forgetSections(CallbackInfo ci) {
@@ -35,6 +36,11 @@ public class RenderSectionManagerMixin {
         MergeStats.clear();
         SectionMerger.forgetAll();
         MercurizerMeshing.forgetPending();
+    }
+
+    @Inject(method = "onSectionRemoved", at = @At("RETURN"))
+    private void forgetSection(int x, int y, int z, CallbackInfo ci) {
+        MercurizerMeshing.forgetSection(x, y, z);
     }
 
     @Inject(method = "updateChunks", at = @At("HEAD"))
@@ -64,6 +70,16 @@ public class RenderSectionManagerMixin {
         MercurizerStutterAnalyzer.addChunkTime(System.nanoTime() - this.updateStart);
     }
 
+    @Inject(method = "processChunkBuilds", at = @At("HEAD"))
+    private void startUpload(CallbackInfo ci) {
+        this.uploadStart = System.nanoTime();
+    }
+
+    @Inject(method = "processChunkBuilds", at = @At("RETURN"))
+    private void recordUploadTime(CallbackInfo ci) {
+        MercurizerStutterAnalyzer.addChunkTime(System.nanoTime() - this.uploadStart);
+    }
+
     @Inject(method = "tickVisibleRenders", at = @At("HEAD"), cancellable = true)
     private void limitTextureAnimation(CallbackInfo ci) {
         if (!MercurizerRuntimePolicy.shouldAnimateVisibleTexturesThisFrame(this.lastFrameDuration)) {
@@ -73,13 +89,11 @@ public class RenderSectionManagerMixin {
 
     @ModifyConstant(method = "updateChunks", constant = @Constant(floatValue = 0.3f, ordinal = 0))
     private float modifyUploadFraction(float original) {
-        if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_UPLOAD_SHARE)) return original;
         return MercurizerTuning.getUploadFraction();
     }
 
     @ModifyConstant(method = "updateChunks", constant = @Constant(longValue = 10_000_000L, ordinal = 0))
     private long modifyMinUploadBudget(long original) {
-        if (MercurizerRuntimePolicy.usesSodium(MercurizerRuntimePolicy.SODIUM_MIN_BUDGET)) return original;
         return MercurizerTuning.getMinUploadBudgetNs();
     }
 }
