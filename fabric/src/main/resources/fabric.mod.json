@@ -25,7 +25,7 @@
     "client" : [
       "dev.edonme.mercurizer.fabric.MercurizerFabricMod"
     ],
-    "sodium:config" : [
+    "sodium:config_api_user" : [
       "dev.edonme.mercurizer.fabric.MercurizerConfigEntryPoint"
     ]
   },

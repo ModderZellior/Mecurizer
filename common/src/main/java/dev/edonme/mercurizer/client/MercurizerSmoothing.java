@@ -46,7 +46,6 @@ public final class MercurizerSmoothing {
             .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
             .build();
 
-    // drawn in turns, a copied image was black on intel
 
     private static final TextureTarget[] history = new TextureTarget[2];
     private static int latest;
@@ -117,7 +116,7 @@ public final class MercurizerSmoothing {
         Matrix4f reproject = new Matrix4f(previousViewProjection)
                 .translate((float) moved.x, (float) moved.y, (float) moved.z)
                 .mul(new Matrix4f(viewProjection).invert());
-        boolean zeroToOne = false; // OpenGL only here
+        boolean zeroToOne = false;
 
         if (info == null) {
             info = RenderSystem.getDevice().createBuffer(() -> "Mercurizer smoothing info", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, INFO_SIZE);
