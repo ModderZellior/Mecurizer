@@ -93,7 +93,6 @@ public final class MercurizerTuning {
     public static float getUploadFraction() {
         MercurizerConfig.Values config = MercurizerConfig.get();
         float base = getBaseUploadFraction();
-        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return base;
         float f = MercurizerConfig.isEnabled(config.dynamicUploadScaling)
                 ? MercurizerFrameTracker.getDynamicUploadFraction(base)
                 : base;
@@ -111,7 +110,6 @@ public final class MercurizerTuning {
 
     public static long getMinUploadBudgetNs() {
         long base = getBaseMinUploadBudgetNs();
-        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return base;
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().dynamicUploadScaling)) return base;
         return MercurizerFrameTracker.getDynamicMinBudgetNs(base);
     }

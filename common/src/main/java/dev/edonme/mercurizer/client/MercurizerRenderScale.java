@@ -45,7 +45,7 @@ public final class MercurizerRenderScale {
     }
 
     public static boolean enabled() {
-        return testGoal > 0 || !Boolean.FALSE.equals(MercurizerConfig.get().renderScale);
+        return !Boolean.FALSE.equals(MercurizerConfig.get().renderScale);
     }
 
     private static boolean weakGraphics() {
@@ -53,21 +53,6 @@ public final class MercurizerRenderScale {
         MercurizerCapabilities caps = MercurizerCapabilities.getCached();
         if (caps != null) return caps.isIntegratedGpu();
         return false;
-    }
-
-    private static double testGoal;
-
-    static void setTestGoal(double fps) {
-        testGoal = fps;
-        step = 0;
-        failedTries = 0;
-        downStreak = upStreak = 0;
-        checkWindows = holdWindows = 0;
-        resetSmoothing();
-    }
-
-    static boolean testingSteps() {
-        return testGoal > 0;
     }
 
     static String blockedBy() {
@@ -86,24 +71,32 @@ public final class MercurizerRenderScale {
     }
 
     private static boolean shouldScale() {
-        if (forced != null) return true;
-        return step > 0 && enabled() && blockedBy() == null && (testGoal > 0 || !MercurizerRuntimePolicy.isTestRunning());
+        return step > 0 && enabled() && blockedBy() == null;
     }
 
-    private static Float forced;
-
-    public static void force(Float value) {
-        forced = value;
-    }
-
-    private static float activeScale() {
-        return forced != null ? forced : scale();
-    }
+    private static int boundFramebuffer;
 
     public static int[] viewport(int x, int y, int width, int height) {
-        if (!drawing || mainTarget == null || target == null) return null;
+        if (!drawing || mainTarget == null || target == null || boundFramebuffer != target.frameBufferId) return null;
         if (x != 0 || y != 0 || width != mainTarget.width || height != mainTarget.height) return null;
         return new int[] {0, 0, target.width, target.height};
+    }
+
+    public static void onBind(int framebuffer) {
+        boundFramebuffer = framebuffer;
+    }
+
+    public static boolean needsViewport(RenderTarget bound) {
+        if (!drawing || mainTarget == null) return false;
+        return bound == target || bound.width == mainTarget.width && bound.height == mainTarget.height;
+    }
+
+    public static int outlineWidth(int width) {
+        return drawing && mainTarget != null ? mainTarget.width : width;
+    }
+
+    public static int outlineHeight(int height) {
+        return drawing && mainTarget != null ? mainTarget.height : height;
     }
 
     public static RenderTarget redirect() {
@@ -112,7 +105,7 @@ public final class MercurizerRenderScale {
 
     static int[] scaledSize() {
         if (!shouldScale() || broken) return null;
-        float s = activeScale();
+        float s = scale();
         if (s >= 0.999f) return null;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         return new int[] {Math.max(1, Math.round(main.width * s)), Math.max(1, Math.round(main.height * s))};
@@ -120,12 +113,12 @@ public final class MercurizerRenderScale {
 
     public static float lodScale() {
         if (!shouldScale() || broken) return 1f;
-        return Math.min(1f, activeScale());
+        return Math.min(1f, scale());
     }
 
     public static void beginWorld(RenderTarget main) {
         if (!shouldScale() || broken) return;
-        float s = activeScale();
+        float s = scale();
         if (s >= 0.999f) return;
         int w = Math.max(1, Math.round(main.width * s));
         int h = Math.max(1, Math.round(main.height * s));
@@ -158,14 +151,14 @@ public final class MercurizerRenderScale {
     }
 
     static void onWindow(MercurizerBottleneck.Kind kind, double fps, double gpuIdle) {
-        if (!enabled() || blockedBy() != null || testGoal == 0 && MercurizerRuntimePolicy.isTestRunning()) {
+        if (!enabled() || blockedBy() != null) {
             if (step != 0) setStep(0, "off");
             failedTries = 0;
             downStreak = upStreak = 0;
             checkWindows = holdWindows = backWindows = 0;
             upHold = upTries = 0;
             sinceUp = 150;
-            if (forced == null) resetSmoothing();
+            resetSmoothing();
             return;
         }
         double goal = ownGoal();
@@ -252,12 +245,11 @@ public final class MercurizerRenderScale {
 
     private static double ownGoal() {
         double goal = goalFps();
-        if (testGoal > 0 || MercurizerConfig.get().renderScale != null || weakGraphics()) return goal;
+        if (MercurizerConfig.get().renderScale != null || weakGraphics()) return goal;
         return Math.min(goal, 60);
     }
 
     static double goalFps() {
-        if (testGoal > 0) return testGoal;
         Minecraft mc = Minecraft.getInstance();
         int refresh = 60;
         try {
@@ -266,8 +258,6 @@ public final class MercurizerRenderScale {
         }
         if (refresh <= 0) refresh = 60;
         int limit = mc.options.framerateLimit().get();
-        int heatCap = MercurizerHeatGuard.cap();
-        if (heatCap > 0) limit = Math.min(limit, heatCap);
         return limit > 0 && limit < 260 ? Math.min(limit, refresh) : refresh;
     }
 

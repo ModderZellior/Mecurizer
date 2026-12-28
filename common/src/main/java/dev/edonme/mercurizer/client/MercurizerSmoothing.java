@@ -35,7 +35,6 @@ public final class MercurizerSmoothing {
     private static int vao;
     private static int colorUniform, depthUniform, historyUniform, reprojectUniform, jitterUniform, paramsUniform;
 
-    // drawn in turns, a copied image was black on intel
 
     private static final TextureTarget[] history = new TextureTarget[2];
     private static int latest;
