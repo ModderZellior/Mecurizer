@@ -25,7 +25,6 @@
     "addon.MergeVulkanDeviceMixin",
     "addon.RenderScaleGameRendererMixin",
     "addon.RenderScaleSkyMixin",
-    "addon.HeatGuardFramerateMixin",
     "addon.CrowdLimitMixin",
     "addon.DistantLeavesMixin"
   ]

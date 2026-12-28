@@ -130,7 +130,7 @@ public final class MercurizerBenchmark {
         if (gpu.supported) {
             result.fillMPixelsPerMs = gpu.fillMPixelsPerMs;
             result.trianglesPerMs = gpu.trianglesPerMs;
-            result.mergeShaderNsPerMpx = gpu.mergeShaderNsPerMpx;
+            result.mergeShaderNsPerMpx = gpu.mergeShaderNsPerMpx > 0 ? gpu.mergeShaderNsPerMpx : -1;
         }
         if (result.cpuSingleSectionsPerMs <= 0) {
             MercurizerCpuProbe.Result cpu = lastCpuProbe != null ? lastCpuProbe : MercurizerCpuProbe.run();
@@ -147,7 +147,7 @@ public final class MercurizerBenchmark {
                 result.maxHeapMb);
     }
 
-    private static long uploadBatch(ByteBuffer buf) {
+    static long uploadBatch(ByteBuffer buf) {
         long start = System.nanoTime();
         for (int i = 0; i < UPLOADS_PER_BATCH; i++) {
             buf.rewind();

@@ -23,7 +23,7 @@ public final class MercurizerBenchmarkController {
 
         if (caps == null) {
             MercurizerBenchmarkResult latest = MercurizerBenchmarkStore.loadLatest(gameDir);
-            boolean mergeMissing = latest != null && latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx <= 0;
+            boolean mergeMissing = latest != null && latest.trianglesPerMs > 0 && latest.mergeShaderNsPerMpx == 0;
             if (latest != null && "Vulkan".equals(latest.driverVersionAtBenchmarkTime) && latest.benchmarkWidth > 0 && !mergeMissing) {
                 int count = MercurizerBenchmarkStore.loadGameStartCount(gameDir);
                 if (count < 3) {
@@ -94,7 +94,6 @@ public final class MercurizerBenchmarkController {
         return device != null ? device.deviceName : null;
     }
 
-    // quick play never opens the title screen
     public static void loadStored() {
         if (storedChecked) return;
         storedChecked = true;

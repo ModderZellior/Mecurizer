@@ -40,7 +40,6 @@ public final class MercurizerTuning {
     public static float getUploadFraction() {
         MercurizerConfig.Values config = MercurizerConfig.get();
         float f = getBaseUploadFraction();
-        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return f;
         if (MercurizerConfig.isEnabled(config.antiStutter) && MercurizerFrameTracker.isRecovering()) f *= 0.50f;
         Minecraft mc = Minecraft.getInstance();
         if (MercurizerConfig.isEnabled(config.vsyncConservative)
@@ -54,7 +53,6 @@ public final class MercurizerTuning {
     public static long getMinUploadBudgetNs() {
         MercurizerConfig.Values config = MercurizerConfig.get();
         if (config.minUploadBudgetMs != null) return (long) (config.minUploadBudgetMs * 1_000_000L);
-        if (MercurizerRuntimePolicy.hasTestChange(MercurizerRuntimePolicy.HELD_UPLOAD)) return MercurizerFrameTracker.getConfiguredBudgetNs();
         if (!MercurizerConfig.isEnabled(config.dynamicUploadScaling)) return MercurizerFrameTracker.getConfiguredBudgetNs();
         return MercurizerFrameTracker.getUploadBudgetNs();
     }

@@ -58,8 +58,6 @@ These come from separate tests, so they don't add up exactly.
 
 **Fewer distant mobs** (off) stops drawing the furthest mobs in a big crowd while the CPU keeps you below your FPS goal. Players, bosses and mobs that are named, leashed, glowing or ridden always stay visible.
 
-**Heat guard** (off, phones only) holds 45 FPS when the phone gets hot and 30 when it gets very hot. It needs a temperature sensor the game can read.
-
 **Help with finding problems:** a tip that shows whether the CPU or GPU limits you, a guess at what caused a stutter in F3, a warning when the game runs on the wrong graphics card, and **Save report**, which writes your hardware, settings and mods to a text file.
 
 Distance meshing and render scale are off while a shader pack is in use. Render scale also stays off with Better Resolution.

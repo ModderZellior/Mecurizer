@@ -6,6 +6,8 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
@@ -22,7 +24,7 @@ public class MercurizerConfigScreen extends Screen {
     private int topY;
 
     public MercurizerConfigScreen(Screen returnScreen) {
-        super(Component.literal("Mercurizer Advanced"));
+        super(Component.translatable("mercurizer.advanced.title"));
         this.returnScreen = returnScreen;
     }
 
@@ -38,98 +40,87 @@ public class MercurizerConfigScreen extends Screen {
         this.topY = 40;
 
         int y = this.topY;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "GPU upload (large)", 50, 20_000, 50,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "gpu_upload_large", 50, 20_000, 50,
                 config.gpuLargeMBps,
                 () -> benchmark != null ? benchmark.bufferUploadBandwidthMBps : 2_000,
                 v -> String.format("%.0f MB/s", v),
-                v -> config.gpuLargeMBps = v,
-                "Measured speed for large GPU buffer uploads. Mercurizer derives its upload tuning from this."));
+                v -> config.gpuLargeMBps = v));
         y += ROW_HEIGHT;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "GPU upload (small)", 25, 10_000, 25,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "gpu_upload_small", 25, 10_000, 25,
                 config.gpuSmallMBps,
                 () -> benchmark != null ? benchmark.smallBufferUploadBandwidthMBps : 500,
                 v -> String.format("%.0f MB/s", v),
-                v -> config.gpuSmallMBps = v,
-                "Measured speed for chunk-sized uploads. Sets how long one chunk takes to upload, which decides the minimum upload budget."));
+                v -> config.gpuSmallMBps = v));
         y += ROW_HEIGHT;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "CPU", 50, 3_000, 10,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "cpu", 50, 3_000, 10,
                 config.cpuScore,
                 () -> benchmark != null ? benchmark.cpuThroughputMOpsPerSec : 400,
                 v -> String.format("%.0f", v),
-                v -> config.cpuScore = v,
-                "CPU score from the chunk building test (real meshing work on one thread). A faster CPU gets a larger upload share and less texture animation throttling."));
+                v -> config.cpuScore = v));
         y += ROW_HEIGHT;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "Round-trip latency", 0.01, 2.0, 0.01,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "round_trip", 0.01, 2.0, 0.01,
                 config.roundTripMs,
                 () -> benchmark != null ? benchmark.smallBufferRoundTripNs / 1_000_000.0 : 0.2,
                 v -> String.format("%.2f ms", v),
-                v -> config.roundTripMs = v,
-                "Measured driver delay for one small upload. The minimum upload budget never drops below twice this value."));
+                v -> config.roundTripMs = v));
 
         y += ROW_HEIGHT + 14;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "Upload share", 0.5, 50, 0.1,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "upload_share", 0.5, 50, 0.1,
                 config.uploadFractionPercent != null ? config.uploadFractionPercent.doubleValue() : null,
                 () -> MercurizerTuning.getBenchmarkUploadFraction() * 100.0,
                 v -> String.format("%.1f%%", v),
-                v -> config.uploadFractionPercent = v != null ? v.floatValue() : null,
-                "Share of each frame's time that may be spent uploading chunks. Higher loads chunks faster, lower keeps frame times smoother. Sodium's default is 30%."));
+                v -> config.uploadFractionPercent = v != null ? v.floatValue() : null));
         y += ROW_HEIGHT;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "Min upload budget", 0.05, 5.0, 0.01,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "min_upload_budget", 0.05, 5.0, 0.01,
                 config.minUploadBudgetMs != null ? config.minUploadBudgetMs.doubleValue() : null,
                 () -> MercurizerTuning.getBenchmarkMinUploadBudgetNs() / 1_000_000.0,
                 v -> String.format("%.2f ms", v),
-                v -> config.minUploadBudgetMs = v != null ? v.floatValue() : null,
-                "Upload time every frame gets, even when the upload share would allow less. Sodium's default is 10 ms."));
+                v -> config.minUploadBudgetMs = v != null ? v.floatValue() : null));
         y += ROW_HEIGHT;
         int textureOff = MercurizerConfig.TEXTURE_THRESHOLD_MAX_MS + 1;
-        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "Animations", MercurizerConfig.TEXTURE_THRESHOLD_MIN_MS, textureOff, 1,
+        addRenderableWidget(new ValueSlider(leftX, y, columnWidth, "animations", MercurizerConfig.TEXTURE_THRESHOLD_MIN_MS, textureOff, 1,
                 config.textureAnimThresholdMs != null ? config.textureAnimThresholdMs.doubleValue() : null,
                 () -> {
                     long ns = MercurizerTuning.getBenchmarkTextureAnimThresholdNs();
                     return ns == Long.MAX_VALUE ? textureOff : ns / 1_000_000.0;
                 },
-                v -> v >= textureOff ? "always on" : String.format("pause above %.0f ms", v),
-                v -> config.textureAnimThresholdMs = v != null ? v.intValue() : null,
-                "Animated textures (water, lava, fire) pause on frames slower than this. Saves CPU time on slow frames. Far right keeps them always animated."));
+                v -> v >= textureOff ? I18n.get("mercurizer.advanced.animations.always") : I18n.get("mercurizer.advanced.animations.above", Math.round(v)),
+                v -> config.textureAnimThresholdMs = v != null ? v.intValue() : null));
 
         y = this.topY;
-        addToggle(rightX, y, "Dynamic upload scaling", config.dynamicUploadScaling,
-                v -> config.dynamicUploadScaling = v,
-                "Shrinks the upload budget when chunk uploads take too long, and grows it back when they finish early. When off, the benchmark budget is used every frame.");
+        addToggle(rightX, y, "dynamic_upload_scaling", config.dynamicUploadScaling,
+                v -> config.dynamicUploadScaling = v);
         y += ROW_HEIGHT;
-        addToggle(rightX, y, "Stutter recovery", config.antiStutter,
-                v -> config.antiStutter = v,
-                "After a sudden frame spike, halves chunk uploads for two seconds so the game can catch up.");
+        addToggle(rightX, y, "stutter_recovery", config.antiStutter,
+                v -> config.antiStutter = v);
         y += ROW_HEIGHT;
-        addToggle(rightX, y, "Smaller uploads with VSync", config.vsyncConservative,
-                v -> config.vsyncConservative = v,
-                "Uses a 20% smaller upload share while VSync is on, so uploads are less likely to miss the next screen refresh.");
+        addToggle(rightX, y, "vsync_uploads", config.vsyncConservative,
+                v -> config.vsyncConservative = v);
 
         y += ROW_HEIGHT + 14;
-        addRenderableWidget(new ValueSlider(rightX, y, columnWidth, "Chunk builder threads", 1, cores, 1,
+        addRenderableWidget(new ValueSlider(rightX, y, columnWidth, "chunk_threads", 1, cores, 1,
                 config.chunkBuilderThreads != null ? config.chunkBuilderThreads.doubleValue() : null,
                 () -> MercurizerRuntimePolicy.getDefaultChunkWorkerCount(),
                 v -> String.format("%.0f", v),
-                v -> config.chunkBuilderThreads = v != null ? v.intValue() : null,
-                "Threads that build chunk meshes. More threads load chunks faster but compete with the game for CPU time. Applies after rejoining the world."));
+                v -> config.chunkBuilderThreads = v != null ? v.intValue() : null));
 
         int bottomY = this.height - 28;
-        addRenderableWidget(Button.builder(Component.literal("Reset all settings"), button -> {
+        addRenderableWidget(Button.builder(Component.translatable("mercurizer.advanced.reset"), button -> {
                     MercurizerConfig.update(new MercurizerConfig.Values());
                     rebuildWidgets();
                 })
-                .tooltip(Tooltip.create(Component.literal("Puts every Mercurizer setting back to its default, including the ones on the main page. Values you changed are marked with *.")))
+                .tooltip(Tooltip.create(Component.translatable("mercurizer.advanced.reset.tooltip")))
                 .bounds(this.width / 2 - 155, bottomY, 150, 20)
                 .build());
-        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.width / 2 + 5, bottomY, 150, 20)
                 .build());
     }
 
-    private void addToggle(int x, int y, String label, Boolean current, Consumer<Boolean> setter, String tooltip) {
+    private void addToggle(int x, int y, String key, Boolean current, Consumer<Boolean> setter) {
         addRenderableWidget(CycleButton.onOffBuilder(MercurizerConfig.isEnabled(current))
-                .withTooltip(v -> Tooltip.create(Component.literal(tooltip)))
-                .create(x, y, this.columnWidth, 20, Component.literal(label),
+                .withTooltip(v -> Tooltip.create(Component.translatable("mercurizer.advanced." + key + ".tooltip")))
+                .create(x, y, this.columnWidth, 20, Component.translatable("mercurizer.advanced." + key),
                         (button, value) -> {
                             setter.accept(value ? null : Boolean.FALSE);
                             MercurizerConfig.update(MercurizerConfig.get());
@@ -145,10 +136,10 @@ public class MercurizerConfigScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(this.font, this.title, this.width / 2, 12, 0xFFFFFF55);
-        graphics.text(this.font, "Benchmark measurements", this.leftX, this.topY - 11, 0xFFAAAAAA);
-        graphics.text(this.font, "Tuning", this.leftX, this.topY + ROW_HEIGHT * 4 + 3, 0xFFAAAAAA);
-        graphics.text(this.font, "Behaviour", this.rightX, this.topY - 11, 0xFFAAAAAA);
-        graphics.text(this.font, "Needs rejoin or restart", this.rightX, this.topY + ROW_HEIGHT * 4 + 3, 0xFFAAAAAA);
+        graphics.text(this.font, Component.translatable("mercurizer.advanced.group.measurements"), this.leftX, this.topY - 11, 0xFFAAAAAA);
+        graphics.text(this.font, Component.translatable("mercurizer.advanced.group.tuning"), this.leftX, this.topY + ROW_HEIGHT * 4 + 3, 0xFFAAAAAA);
+        graphics.text(this.font, Component.translatable("mercurizer.advanced.group.behaviour"), this.rightX, this.topY - 11, 0xFFAAAAAA);
+        graphics.text(this.font, Component.translatable("mercurizer.advanced.group.rejoin"), this.rightX, this.topY + ROW_HEIGHT * 3 + 3, 0xFFAAAAAA);
     }
 
     @Override
@@ -158,7 +149,7 @@ public class MercurizerConfigScreen extends Screen {
     }
 
     static class ValueSlider extends AbstractSliderButton {
-        private final String label;
+        private final Component label;
         private final double min;
         private final double max;
         private final double step;
@@ -166,10 +157,10 @@ public class MercurizerConfigScreen extends Screen {
         private final DoubleFunction<String> format;
         private final Consumer<Double> setter;
 
-        ValueSlider(int x, int y, int width, String label, double min, double max, double step, Double configured,
-                    DoubleSupplier benchmarkValue, DoubleFunction<String> format, Consumer<Double> setter, String tooltip) {
+        ValueSlider(int x, int y, int width, String key, double min, double max, double step, Double configured,
+                    DoubleSupplier benchmarkValue, DoubleFunction<String> format, Consumer<Double> setter) {
             super(x, y, width, 20, Component.empty(), 0);
-            this.label = label;
+            this.label = Component.translatable("mercurizer.advanced." + key);
             this.min = min;
             this.max = max;
             this.step = step;
@@ -178,7 +169,7 @@ public class MercurizerConfigScreen extends Screen {
             this.setter = setter;
             double start = configured != null ? configured : benchmarkValue.getAsDouble();
             this.value = Math.max(0, Math.min(1, (start - min) / (max - min)));
-            setTooltip(Tooltip.create(Component.literal(tooltip)));
+            setTooltip(Tooltip.create(Component.translatable("mercurizer.advanced." + key + ".tooltip")));
             updateMessage();
         }
 
@@ -195,7 +186,7 @@ public class MercurizerConfigScreen extends Screen {
         protected void updateMessage() {
             double v = current();
             String suffix = matchesBenchmark(v) ? "" : " *";
-            setMessage(Component.literal(this.label + ": " + this.format.apply(v) + suffix));
+            setMessage(CommonComponents.optionNameValue(this.label, Component.literal(this.format.apply(v) + suffix)));
         }
 
         @Override

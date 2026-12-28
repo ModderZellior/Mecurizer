@@ -49,7 +49,6 @@ public final class MercurizerSmoothing {
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
 
-    // drawn in turns, a copied image was black on intel
 
     private static final TextureTarget[] history = new TextureTarget[2];
     private static int latest;

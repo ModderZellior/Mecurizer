@@ -2,42 +2,11 @@ package dev.edonme.mercurizer.client;
 
 public final class MercurizerRuntimePolicy {
     private static volatile int defaultChunkWorkerCount = -1;
-    private static volatile boolean stockSodium = false;
-    public static final int SODIUM_UPLOAD_SHARE = 1, SODIUM_MIN_BUDGET = 2, HELD_UPLOAD = 4, SODIUM_CHUNK_THREADS = 8,
-            SODIUM_TEXTURES = 16, SODIUM_SORTING = 32;
-    private static volatile int testChanges = 0;
-    private static volatile boolean testRunning = false;
     private static volatile int sodiumChunkWorkerCount = -1;
 
+    private static final double SLOW_FRAME = 1.5;
+
     private MercurizerRuntimePolicy() {
-    }
-
-    public static boolean isStockSodium() {
-        return stockSodium;
-    }
-
-    public static void setStockSodium(boolean stock) {
-        stockSodium = stock;
-    }
-
-    public static boolean usesSodium(int feature) {
-        return isStockSodium() || (testChanges & feature) != 0;
-    }
-
-    public static boolean hasTestChange(int change) {
-        return (testChanges & change) != 0;
-    }
-
-    public static void setTestChanges(int changes) {
-        testChanges = changes;
-    }
-
-    public static boolean isTestRunning() {
-        return testRunning;
-    }
-
-    public static void setTestRunning(boolean running) {
-        testRunning = running;
     }
 
     public static int getSodiumChunkWorkerCount() {
@@ -46,7 +15,6 @@ public final class MercurizerRuntimePolicy {
 
     public static int getEffectiveChunkWorkerCount(int sodiumDefault) {
         sodiumChunkWorkerCount = sodiumDefault;
-        if (usesSodium(SODIUM_CHUNK_THREADS)) return sodiumDefault;
         int cores = Runtime.getRuntime().availableProcessors();
         defaultChunkWorkerCount = Math.min(sodiumDefault, Math.max(1, cores / 2));
         if (MercurizerMobile.isMobile()) {
@@ -66,7 +34,10 @@ public final class MercurizerRuntimePolicy {
     }
 
     public static boolean shouldAnimateVisibleTexturesThisFrame(long frameTimeNanos) {
-        if (usesSodium(SODIUM_TEXTURES)) return true;
-        return frameTimeNanos < MercurizerTuning.getTextureAnimThresholdNs();
+        long limit = MercurizerTuning.getTextureAnimThresholdNs();
+        if (MercurizerConfig.get().textureAnimThresholdMs == null) {
+            limit = Math.max(limit, (long) (MercurizerFrameTracker.getRecentMeanFrameTimeNs() * SLOW_FRAME));
+        }
+        return frameTimeNanos < limit;
     }
 }
