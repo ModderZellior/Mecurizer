@@ -1,7 +1,6 @@
 package dev.edonme.mercurizer.client.mesh;
 
 import dev.edonme.mercurizer.client.MercurizerConfig;
-import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -21,7 +20,6 @@ public final class DistantLeaves {
     private static final Set<Long> THINNED = ConcurrentHashMap.newKeySet();
     private static final Map<Long, Long> WHOLE = new ConcurrentHashMap<>();
     private static final ThreadLocal<DistantLeaves> INSTANCE = ThreadLocal.withInitial(DistantLeaves::new);
-    private static volatile Boolean forced;
 
     private final BlockPos.MutableBlockPos neighbour = new BlockPos.MutableBlockPos();
     private boolean thin;
@@ -38,15 +36,8 @@ public final class DistantLeaves {
     }
 
     public static boolean enabled() {
-        if (MercurizerRuntimePolicy.isStockSodium()) return false;
-        Boolean test = forced;
-        if (test != null) return test;
         Boolean configured = MercurizerConfig.get().distantLeaves;
         return configured == null || configured;
-    }
-
-    public static void force(Boolean on) {
-        forced = on;
     }
 
     void begin(SectionPos pos, int distance) {

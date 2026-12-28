@@ -73,7 +73,6 @@ public final class MercurizerBenchmarkController {
         return false;
     }
 
-    // quick play never opens the title screen
     public static void loadStored() {
         if (storedChecked) return;
         storedChecked = true;
