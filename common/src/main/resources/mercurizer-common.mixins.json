@@ -26,7 +26,6 @@
     "addon.MergeShaderRetryMixin",
     "addon.RenderScaleGameRendererMixin",
     "addon.RenderScaleMinecraftMixin",
-    "addon.HeatGuardFramerateMixin",
     "addon.CrowdLimitMixin",
     "addon.DistantLeavesMixin"
   ]

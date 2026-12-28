@@ -40,6 +40,10 @@ public final class MercurizerFrameTracker {
         return sum / count;
     }
 
+    public static double getRecentMeanFrameTimeNs() {
+        return smoothed();
+    }
+
     private static long target() {
         return typicalFrameNs < 0 ? 16_666_667L : typicalFrameNs;
     }
