@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 
 import java.io.File;
@@ -15,44 +16,15 @@ public class MercurizerIGpuWarningScreen extends Screen {
     private final Screen returnScreen;
     private final String[] lines;
 
-    private static final String[] MSG_VULKAN = {
-            "Mercurizer could not detect your GPU type (Vulkan backend).",
-            "If Minecraft is running on your integrated GPU, go to",
-            "Windows Settings > System > Display > Graphics,",
-            "find Minecraft or javaw.exe, and set it to High Performance."
-    };
-
-    private static final String[] MSG_WINDOWS = {
-            "Mercurizer detected that Minecraft is running on your integrated GPU.",
-            "For better performance, go to Windows Settings > System > Display > Graphics,",
-            "find Minecraft or javaw.exe, click Options, and set it to High Performance."
-    };
-
-    private static final String[] MSG_LINUX = {
-            "Mercurizer detected that Minecraft is running on your integrated GPU.",
-            "Run Minecraft with DRI_PRIME=1 or set the dedicated GPU",
-            "in your desktop environment's graphics settings."
-    };
-
-    private static final String[] MSG_MAC = {
-            "Mercurizer detected that Minecraft is running on your integrated GPU.",
-            "Go to System Preferences > Energy Saver and uncheck Automatic Graphics Switching,",
-            "then relaunch Minecraft."
-    };
-
-    public MercurizerIGpuWarningScreen(Screen returnScreen, boolean vulkanMode) {
-        super(Component.literal(vulkanMode ? "GPU Warning" : "Integrated GPU Detected"));
+    public MercurizerIGpuWarningScreen(Screen returnScreen, boolean detected) {
+        super(Component.translatable(detected ? "mercurizer.gpu_warning.title" : "mercurizer.gpu_warning.title_unknown"));
         this.returnScreen = returnScreen;
-        if (vulkanMode) {
-            this.lines = MSG_VULKAN;
-        } else {
-            String platform = MercurizerCapabilities.getOsPlatform();
-            this.lines = switch (platform) {
-                case "windows" -> MSG_WINDOWS;
-                case "mac"     -> MSG_MAC;
-                default        -> MSG_LINUX;
-            };
-        }
+        String platform = switch (MercurizerCapabilities.getOsPlatform()) {
+            case "windows" -> "windows";
+            case "mac" -> "mac";
+            default -> "linux";
+        };
+        this.lines = I18n.get("mercurizer.gpu_warning." + (detected ? platform : "unknown")).split("\n");
     }
 
     public static boolean shouldShow(MercurizerCapabilities caps) {
@@ -80,12 +52,12 @@ public class MercurizerIGpuWarningScreen extends Screen {
         int btnY = this.height / 2 + 50;
         int centerX = this.width / 2;
         this.addRenderableWidget(Button.builder(
-                Component.literal("I Understand"),
+                Component.translatable("mercurizer.gpu_warning.confirm"),
                 btn -> this.onClose())
                 .bounds(centerX - 105, btnY, 100, 20)
                 .build());
         this.addRenderableWidget(Button.builder(
-                Component.literal("I don't have a dGPU"),
+                Component.translatable("mercurizer.gpu_warning.no_dgpu"),
                 btn -> {
                     writeNoDgpuFlag();
                     this.onClose();
