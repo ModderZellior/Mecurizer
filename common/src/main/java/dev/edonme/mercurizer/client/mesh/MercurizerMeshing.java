@@ -5,7 +5,6 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import dev.edonme.mercurizer.client.MercurizerBenchmarkResult;
 import dev.edonme.mercurizer.client.MercurizerConfig;
 import dev.edonme.mercurizer.client.MercurizerMobile;
-import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
 import dev.edonme.mercurizer.client.MercurizerTuning;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.SectionPos;
@@ -28,27 +27,6 @@ public final class MercurizerMeshing {
 
     private static volatile int cameraX, cameraZ;
     private static volatile int vanillaRadius = 4, exactRadius = 16;
-    private static volatile int exactOverride = 0;
-    private static volatile int vanillaOverride = 0;
-
-    public static void setVanillaOverride(int radius) {
-        vanillaOverride = radius;
-    }
-
-    public static void setExactOverride(int radius) {
-        exactOverride = radius;
-    }
-
-    private static volatile Boolean fastOverride = null;
-    private static volatile Boolean enabledOverride = null;
-
-    public static void setEnabledOverride(Boolean enabled) {
-        enabledOverride = enabled;
-    }
-
-    public static void setFastOverride(Boolean allowed) {
-        fastOverride = allowed;
-    }
 
     private static final LongArrayFIFOQueue pending = new LongArrayFIFOQueue();
     private static final LongOpenHashSet pendingSet = new LongOpenHashSet();
@@ -62,9 +40,6 @@ public final class MercurizerMeshing {
     private MercurizerMeshing() {}
 
     public static boolean isEnabled() {
-        if (MercurizerRuntimePolicy.isStockSodium()) return false;
-        Boolean forced = enabledOverride;
-        if (forced != null) return forced;
         Boolean configured = MercurizerConfig.get().distanceMeshing;
         return configured != null ? configured : isRecommended();
     }
@@ -72,16 +47,6 @@ public final class MercurizerMeshing {
     public static boolean isRecommended() {
         if (MercurizerMobile.isMobile()) return MercurizerMobile.isShaderPatchAllowed();
         return MeshingDial.isUseful();
-    }
-
-    private static volatile boolean mergeAll = false;
-
-    public static void setMergeAll(boolean all) {
-        mergeAll = all;
-    }
-
-    public static boolean isMergeAll() {
-        return mergeAll;
     }
 
     public static void notePayoff(long section, boolean merged, double payoff) {
@@ -94,8 +59,6 @@ public final class MercurizerMeshing {
     }
 
     public static boolean isFastAllowed() {
-        Boolean forced = fastOverride;
-        if (forced != null) return forced;
         if (MercurizerMobile.isMobile()) return false;
         if (!MeshingDial.isFarMergingUseful()) return false;
         MercurizerBenchmarkResult result = MercurizerTuning.getLastResult();
@@ -114,8 +77,8 @@ public final class MercurizerMeshing {
         int distance = mc.options.getEffectiveRenderDistance();
         MeshingDial.updateView(mc);
         int normalStart = MercurizerMobile.isMobile() ? distance / 2 : MeshingDial.startRadius(distance);
-        vanillaRadius = vanillaOverride > 0 ? vanillaOverride : Math.max(1, normalStart);
-        exactRadius = exactOverride > 0 ? exactOverride : Math.max(vanillaRadius + 1, distance / EXACT_DIVISOR);
+        vanillaRadius = Math.max(1, normalStart);
+        exactRadius = Math.max(vanillaRadius + 1, distance / EXACT_DIVISOR);
 
         if (x == cameraX && z == cameraZ) return false;
         cameraX = x;
@@ -217,6 +180,13 @@ public final class MercurizerMeshing {
         MercurizerBenchmarkResult result = MercurizerTuning.getLastResult();
         double score = result != null && result.cpuThroughputMOpsPerSec > 0 ? result.cpuThroughputMOpsPerSec : 400;
         return Math.max(60, Math.min(600, score * 0.5));
+    }
+
+    public static void forgetSection(int x, int y, int z) {
+        long pos = SectionPos.asLong(x, y, z);
+        MERGED_UNTIL.remove(pos);
+        SectionMerger.forget(pos);
+        MergeStats.forget(pos);
     }
 
     public static void forgetPending() {
