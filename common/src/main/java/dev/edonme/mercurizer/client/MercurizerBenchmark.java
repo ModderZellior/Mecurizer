@@ -145,7 +145,7 @@ public final class MercurizerBenchmark {
                 result.maxHeapMb);
     }
 
-    private static long uploadBatch(ByteBuffer buf) {
+    static long uploadBatch(ByteBuffer buf) {
         long start = System.nanoTime();
         for (int i = 0; i < UPLOADS_PER_BATCH; i++) {
             buf.rewind();

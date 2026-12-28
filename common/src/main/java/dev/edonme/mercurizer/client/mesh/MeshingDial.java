@@ -18,7 +18,6 @@ public final class MeshingDial {
     private static final double MARGIN = 1.25;
     private static final double BEST_SAVED_FACES = 250;
     private static final double MIN_NS_PER_FACE = 1.0;
-    // far merging means more rebuilds, which only pays off where triangles are expensive: 6.8 on UHD Graphics, 1.6 on a GTX 1650
     private static final double FAR_NS_PER_FACE = 3;
 
     private static final double FULL_BELOW_TRIANGLES = 600_000;

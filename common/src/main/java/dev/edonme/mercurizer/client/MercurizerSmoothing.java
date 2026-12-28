@@ -46,7 +46,6 @@ public final class MercurizerSmoothing {
             .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
             .build();
 
-    // drawn in turns, a copied image was black on intel
 
     private static final TextureTarget[] history = new TextureTarget[2];
     private static int latest;
