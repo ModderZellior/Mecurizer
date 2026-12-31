@@ -9,6 +9,7 @@ import dev.edonme.mercurizer.client.mesh.MeshingDial;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
@@ -86,6 +87,8 @@ public final class MercurizerReportInfo {
                 yes(MercurizerMobile.isShaderPatchAllowed()),
                 MercurizerShaderGuard.tripped() ? "used (" + MercurizerShaderGuard.reason() + ")" : "not needed"));
         out.add("Meshing dial: " + MeshingDial.describe());
+        if (MercurizerComparison.lastResult() != null) out.add("Comparison: " + MercurizerComparison.lastResult().getString());
+        for (Component line : MercurizerCostFinder.lastResult()) out.add("Costs: " + line.getString());
 
         out.add("Sodium options: " + sodiumOptions());
         out.add(String.format(Locale.ROOT, "Game options: %dx%d, render distance %d, simulation distance %d, improved transparency %s, max fps %d, vsync %s, gui scale %d",
