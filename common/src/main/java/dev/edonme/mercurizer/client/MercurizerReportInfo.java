@@ -9,6 +9,7 @@ import dev.edonme.mercurizer.client.mesh.MeshingDial;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
@@ -77,17 +78,19 @@ public final class MercurizerReportInfo {
 
         long threshold = MercurizerTuning.getTextureAnimThresholdNs();
         out.add(String.format(Locale.ROOT, "Mercurizer: upload share %.1f%% (now %.1f%%), min budget %.2f ms (now %.2f ms), texture animation limit %s, "
-                        + "chunk threads %d, render scale: %s, distant mobs: %s, distant leaves: %s",
+                        + "chunk threads %d, render scale: %s, distant mobs: %s, distant leaves: %s, fewer visibility checks: %s",
                 MercurizerTuning.getBaseUploadFraction() * 100, MercurizerTuning.getUploadFraction() * 100,
                 MercurizerTuning.getBaseMinUploadBudgetNs() / 1e6, MercurizerTuning.getMinUploadBudgetNs() / 1e6,
                 threshold == Long.MAX_VALUE ? "off" : threshold / 1_000_000 + " ms",
                 MercurizerRuntimePolicy.getDefaultChunkWorkerCount(),
-                MercurizerRenderScale.describe(), MercurizerCrowdLimit.describe(), DistantLeaves.enabled() ? "simplified" : "full"));
+                MercurizerRenderScale.describe(), MercurizerCrowdLimit.describe(), DistantLeaves.enabled() ? "simplified" : "full", yes(MercurizerCullPace.enabled())));
         out.add(String.format(Locale.ROOT, "Meshing: on %s, recommended %s, shaders patched %s, shader patch allowed %s, shader fallback %s",
                 yes(MercurizerMeshing.isEnabled()), yes(MercurizerMeshing.isRecommended()), yes(MergeShaderPatch.patched()),
                 yes(MercurizerMobile.isShaderPatchAllowed()),
                 MercurizerShaderGuard.tripped() ? "used (" + MercurizerShaderGuard.reason() + ")" : "not needed"));
         out.add("Meshing dial: " + MeshingDial.describe());
+        if (MercurizerComparison.lastResult() != null) out.add("Comparison: " + MercurizerComparison.lastResult().getString());
+        for (Component line : MercurizerCostFinder.lastResult()) out.add("Costs: " + line.getString());
 
         out.add("Sodium options: " + sodiumOptions());
         out.add(String.format(Locale.ROOT, "Game options: %dx%d, render distance %d, simulation distance %d, improved transparency %s, max fps %d, vsync %s, gui scale %d",

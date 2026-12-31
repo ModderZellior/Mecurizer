@@ -88,14 +88,17 @@ public class MercurizerConfigScreen extends Screen {
                 v -> config.textureAnimThresholdMs = v != null ? v.intValue() : null));
 
         y = this.topY;
-        addToggle(rightX, y, "dynamic_upload_scaling", config.dynamicUploadScaling,
+        addToggle(rightX, y, "dynamic_upload_scaling", true, config.dynamicUploadScaling,
                 v -> config.dynamicUploadScaling = v);
         y += ROW_HEIGHT;
-        addToggle(rightX, y, "stutter_recovery", config.antiStutter,
+        addToggle(rightX, y, "stutter_recovery", true, config.antiStutter,
                 v -> config.antiStutter = v);
         y += ROW_HEIGHT;
-        addToggle(rightX, y, "vsync_uploads", config.vsyncConservative,
+        addToggle(rightX, y, "vsync_uploads", true, config.vsyncConservative,
                 v -> config.vsyncConservative = v);
+        y += ROW_HEIGHT;
+        addToggle(rightX, y, "cull_pacing", true, config.cullPacing,
+                v -> config.cullPacing = v);
 
         y += ROW_HEIGHT + 14;
         addRenderableWidget(new ValueSlider(rightX, y, columnWidth, "chunk_threads", 1, cores, 1,
@@ -117,12 +120,12 @@ public class MercurizerConfigScreen extends Screen {
                 .build());
     }
 
-    private void addToggle(int x, int y, String key, Boolean current, Consumer<Boolean> setter) {
-        addRenderableWidget(CycleButton.onOffBuilder(MercurizerConfig.isEnabled(current))
+    private void addToggle(int x, int y, String key, boolean fallback, Boolean current, Consumer<Boolean> setter) {
+        addRenderableWidget(CycleButton.onOffBuilder(current != null ? current : fallback)
                 .withTooltip(v -> Tooltip.create(Component.translatable("mercurizer.advanced." + key + ".tooltip")))
                 .create(x, y, this.columnWidth, 20, Component.translatable("mercurizer.advanced." + key),
                         (button, value) -> {
-                            setter.accept(value ? null : Boolean.FALSE);
+                            setter.accept(value == fallback ? null : value);
                             MercurizerConfig.update(MercurizerConfig.get());
                         }));
     }
@@ -139,7 +142,7 @@ public class MercurizerConfigScreen extends Screen {
         graphics.text(this.font, Component.translatable("mercurizer.advanced.group.measurements"), this.leftX, this.topY - 11, 0xFFAAAAAA);
         graphics.text(this.font, Component.translatable("mercurizer.advanced.group.tuning"), this.leftX, this.topY + ROW_HEIGHT * 4 + 3, 0xFFAAAAAA);
         graphics.text(this.font, Component.translatable("mercurizer.advanced.group.behaviour"), this.rightX, this.topY - 11, 0xFFAAAAAA);
-        graphics.text(this.font, Component.translatable("mercurizer.advanced.group.rejoin"), this.rightX, this.topY + ROW_HEIGHT * 3 + 3, 0xFFAAAAAA);
+        graphics.text(this.font, Component.translatable("mercurizer.advanced.group.rejoin"), this.rightX, this.topY + ROW_HEIGHT * 4 + 3, 0xFFAAAAAA);
     }
 
     @Override
