@@ -9,6 +9,9 @@ import java.io.File;
 public final class MercurizerTuning {
     private static final Logger LOGGER = LoggerFactory.getLogger("Mercurizer");
 
+    private static final float SODIUM_UPLOAD_FRACTION = 0.3f;
+    private static final long SODIUM_MIN_UPLOAD_BUDGET_NS = 10_000_000L;
+
     private static volatile MercurizerBenchmarkResult lastResult = null;
     private static volatile MercurizerBenchmarkResult latestRaw = null;
 
@@ -38,6 +41,7 @@ public final class MercurizerTuning {
     }
 
     public static float getUploadFraction() {
+        if (MercurizerComparison.isSodiumOnly()) return SODIUM_UPLOAD_FRACTION;
         MercurizerConfig.Values config = MercurizerConfig.get();
         float f = getBaseUploadFraction();
         if (MercurizerConfig.isEnabled(config.antiStutter) && MercurizerFrameTracker.isRecovering()) f *= 0.50f;
@@ -51,6 +55,7 @@ public final class MercurizerTuning {
     }
 
     public static long getMinUploadBudgetNs() {
+        if (MercurizerComparison.isSodiumOnly()) return SODIUM_MIN_UPLOAD_BUDGET_NS;
         MercurizerConfig.Values config = MercurizerConfig.get();
         if (config.minUploadBudgetMs != null) return (long) (config.minUploadBudgetMs * 1_000_000L);
         if (!MercurizerConfig.isEnabled(config.dynamicUploadScaling)) return MercurizerFrameTracker.getConfiguredBudgetNs();

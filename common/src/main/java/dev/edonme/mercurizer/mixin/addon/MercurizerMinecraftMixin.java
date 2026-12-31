@@ -5,9 +5,12 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.systems.GpuSurface;
 import dev.edonme.mercurizer.client.MercurizerBottleneck;
 import dev.edonme.mercurizer.client.MercurizerMobile;
+import dev.edonme.mercurizer.client.MercurizerMemoryTip;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
+import dev.edonme.mercurizer.client.MercurizerTrial;
 import dev.edonme.mercurizer.client.mesh.MercurizerShaderGuard;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.PacketProcessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,6 +30,8 @@ public class MercurizerMinecraftMixin {
             long frameNs = now - this.lastFrameStart;
             MercurizerStutterAnalyzer.onFrameFinished(frameNs);
             MercurizerBottleneck.onFrameFinished(frameNs);
+            MercurizerMemoryTip.onFrame();
+            MercurizerTrial.onFrame(frameNs);
             MercurizerMobile.onFrame(Minecraft.getInstance());
         }
         this.lastFrameStart = now;
@@ -45,5 +50,27 @@ public class MercurizerMinecraftMixin {
         long start = System.nanoTime();
         original.call(surface);
         MercurizerBottleneck.recordSwap(System.nanoTime() - start);
+    }
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;runAllTasks()V"))
+    private void timeTasks(Minecraft minecraft, Operation<Void> original) {
+        long start = System.nanoTime();
+        original.call(minecraft);
+        MercurizerStutterAnalyzer.addPacketTime(System.nanoTime() - start);
+    }
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;tick()V"))
+    private void timeTick(Minecraft minecraft, Operation<Void> original) {
+        long start = System.nanoTime();
+        original.call(minecraft);
+        MercurizerStutterAnalyzer.addTickTime(System.nanoTime() - start);
+    }
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/network/PacketProcessor;processQueuedPackets()V"))
+    private void timePackets(PacketProcessor processor, Operation<Void> original) {
+        long start = System.nanoTime();
+        original.call(processor);
+        MercurizerStutterAnalyzer.addPacketTime(System.nanoTime() - start);
     }
 }

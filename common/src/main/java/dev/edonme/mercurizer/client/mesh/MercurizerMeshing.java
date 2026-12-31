@@ -1,5 +1,6 @@
 package dev.edonme.mercurizer.client.mesh;
 
+import dev.edonme.mercurizer.client.MercurizerComparison;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import dev.edonme.mercurizer.client.MercurizerBenchmarkResult;
@@ -40,6 +41,7 @@ public final class MercurizerMeshing {
     private MercurizerMeshing() {}
 
     public static boolean isEnabled() {
+        if (MercurizerComparison.isSodiumOnly()) return false;
         Boolean configured = MercurizerConfig.get().distanceMeshing;
         return configured != null ? configured : isRecommended();
     }
