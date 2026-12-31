@@ -8,7 +8,9 @@ import dev.edonme.mercurizer.client.MercurizerBottleneck;
 import dev.edonme.mercurizer.client.mesh.MercurizerShaderGuard;
 import dev.edonme.mercurizer.client.MercurizerMobile;
 import dev.edonme.mercurizer.client.MercurizerRuntimePolicy;
+import dev.edonme.mercurizer.client.MercurizerMemoryTip;
 import dev.edonme.mercurizer.client.MercurizerStutterAnalyzer;
+import dev.edonme.mercurizer.client.MercurizerTrial;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -35,6 +37,8 @@ public class MercurizerMinecraftMixin {
             long frameNs = now - this.lastFrameStart;
             MercurizerStutterAnalyzer.onFrameFinished(frameNs);
             MercurizerBottleneck.onFrameFinished(frameNs);
+            MercurizerMemoryTip.onFrame();
+            MercurizerTrial.onFrame(frameNs);
             MercurizerMobile.onFrame(Minecraft.getInstance());
         }
         this.lastFrameStart = now;
@@ -79,5 +83,19 @@ public class MercurizerMinecraftMixin {
         }
 
         this.fences.enqueue(fence);
+    }
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;runAllTasks()V"))
+    private void timeTasks(Minecraft minecraft, Operation<Void> original) {
+        long start = System.nanoTime();
+        original.call(minecraft);
+        MercurizerStutterAnalyzer.addPacketTime(System.nanoTime() - start);
+    }
+
+    @WrapOperation(method = "runTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;tick()V"))
+    private void timeTick(Minecraft minecraft, Operation<Void> original) {
+        long start = System.nanoTime();
+        original.call(minecraft);
+        MercurizerStutterAnalyzer.addTickTime(System.nanoTime() - start);
     }
 }
