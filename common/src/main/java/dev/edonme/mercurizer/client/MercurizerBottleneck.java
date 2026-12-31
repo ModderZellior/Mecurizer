@@ -19,6 +19,8 @@ public final class MercurizerBottleneck {
     private static final double GPU_SWAP_SHARE = 0.25;
     private static final double CPU_SWAP_SHARE = 0.08;
     private static final int UNLIMITED_FPS = 260;
+    private static final int HIGHEST_FPS = 10_000;
+    private static int unlimitedFps;
     private static final double STEADY_SPREAD = 0.03;
 
     private static final int SLOTS = 8;
@@ -170,7 +172,7 @@ public final class MercurizerBottleneck {
         Kind next;
         if (Boolean.TRUE.equals(mc.options.enableVsync().get()) && refresh > 0 && fps >= refresh * 0.93) {
             next = Kind.VSYNC;
-        } else if (limit < UNLIMITED_FPS && fps >= limit * 0.93) {
+        } else if (limit < unlimitedFps() && fps >= limit * 0.93) {
             next = Kind.LIMIT;
         } else if (spread < STEADY_SPREAD && (gpuIdle < 0 || gpuIdle > GPU_IDLE)) {
             next = Kind.CAPPED;
@@ -188,6 +190,7 @@ public final class MercurizerBottleneck {
         }
         if (kind == Kind.UNKNOWN || next == candidate) kind = next;
         candidate = next;
+        if (MercurizerTrial.isRunning()) return;
         MercurizerRenderScale.onWindow(kind, fps, gpuIdle);
         MercurizerCrowdLimit.onWindow(kind, fps);
     }
@@ -237,5 +240,15 @@ public final class MercurizerBottleneck {
             case CAPPED -> I18n.get("mercurizer.limit.capped", Math.round(cappedFps));
             default -> I18n.get("mercurizer.limit.unknown");
         };
+    }
+
+    static int unlimitedFps() {
+        if (unlimitedFps == 0) {
+            var values = Minecraft.getInstance().options.framerateLimit().values();
+            int limit = UNLIMITED_FPS;
+            while (limit < HIGHEST_FPS && values.validateValue(limit + 10).isPresent()) limit += 10;
+            unlimitedFps = limit;
+        }
+        return unlimitedFps;
     }
 }

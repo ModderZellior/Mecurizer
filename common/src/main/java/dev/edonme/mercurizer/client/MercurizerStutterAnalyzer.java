@@ -26,6 +26,8 @@ public final class MercurizerStutterAnalyzer {
         SERVER("world/server lag"),
         CHUNKS("chunk updates"),
         LIGHT("light updates"),
+        PACKETS("data from the server"),
+        TICK("game tick"),
         UNKNOWN("unknown (CPU)");
 
         public final String label;
@@ -35,7 +37,8 @@ public final class MercurizerStutterAnalyzer {
         }
     }
 
-    private static final List<GarbageCollectorMXBean> GC_BEANS = ManagementFactory.getGarbageCollectorMXBeans();
+    private static final List<GarbageCollectorMXBean> GC_BEANS = ManagementFactory.getGarbageCollectorMXBeans().stream()
+            .filter(bean -> !bean.getName().endsWith("Cycles")).toList();
     private static final Map<Cause, Integer> counts = new EnumMap<>(Cause.class);
 
     private static final int NEW_RATE_FRAMES = 3;
@@ -44,6 +47,8 @@ public final class MercurizerStutterAnalyzer {
     private static long lastGcMs = -1;
     private static long chunkNs = 0;
     private static long lightNs = 0;
+    private static long packetNs = 0;
+    private static long tickNs = 0;
     private static long lastLogNs = 0;
     private static Cause lastCause = null;
     private static long lastStutterNs = 0;
@@ -61,6 +66,8 @@ public final class MercurizerStutterAnalyzer {
     public static void beginFrame() {
         chunkNs = 0;
         lightNs = 0;
+        packetNs = 0;
+        tickNs = 0;
     }
 
     public static void addChunkTime(long ns) {
@@ -69,6 +76,14 @@ public final class MercurizerStutterAnalyzer {
 
     public static void addLightTime(long ns) {
         lightNs += ns;
+    }
+
+    public static void addPacketTime(long ns) {
+        packetNs += ns;
+    }
+
+    public static void addTickTime(long ns) {
+        tickNs += ns;
     }
 
     public static void onFrameFinished(long frameNs) {
@@ -91,7 +106,7 @@ public final class MercurizerStutterAnalyzer {
             averageNs = frameNs;
             return;
         }
-        if (!isEnabled()) return;
+        if (!isEnabled() || MercurizerTrial.isRunning()) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.gui.overlay() != null) return;
@@ -130,6 +145,8 @@ public final class MercurizerStutterAnalyzer {
 
         IntegratedServer server = Minecraft.getInstance().getSingleplayerServer();
         if (server != null && server.getCurrentSmoothedTickTime() > 50.0f) return Cause.SERVER;
+        if (packetNs > extraNs * 0.4) return Cause.PACKETS;
+        if (tickNs > extraNs * 0.4) return Cause.TICK;
 
         return Cause.UNKNOWN;
     }

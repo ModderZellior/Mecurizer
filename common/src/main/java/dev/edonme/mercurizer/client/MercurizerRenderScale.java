@@ -63,6 +63,7 @@ public final class MercurizerRenderScale {
     private static final int DEEP = STEPS.length - 1;
     private static int checkWindows, holdWindows;
     private static final int HOLD = 150;
+    private static final double TOO_SLOW = 0.85;
     private static int failedTries;
     private static double fpsTried;
     private static int backWindows;
@@ -105,7 +106,7 @@ public final class MercurizerRenderScale {
     }
 
     private static boolean shouldScale() {
-        return step > 0 && enabled() && blockedBy() == null;
+        return step > 0 && enabled() && blockedBy() == null && !MercurizerTrial.isRunning();
     }
 
 
@@ -203,7 +204,9 @@ public final class MercurizerRenderScale {
             return;
         }
         if (smoothWindows > 0) {
-            if (--smoothWindows == 0) finishSmoothTry(fps, goal);
+            smoothWindows--;
+            boolean hopeless = fps < goal * 0.95 && fps < fpsBeforeSmooth * TOO_SLOW;
+            if (hopeless || smoothWindows == 0) finishSmoothTry(fps, goal, hopeless);
             return;
         }
         if (smoothHold > 0) smoothHold--;
@@ -220,12 +223,18 @@ public final class MercurizerRenderScale {
             stepBeforeDown = step;
             if (sinceUp < 150) upHold = 40 << Math.min(upTries++, 3);
             else upTries = 0;
-            setStep(step + 1, String.format(Locale.ROOT, "graphics card limit at %.0f FPS, goal %.0f", fps, goal));
+            setStep(stepDown(fps / goal), String.format(Locale.ROOT, "graphics card limit at %.0f FPS, goal %.0f", fps, goal));
             checkWindows = STREAK;
         } else if (upStreak >= STREAK) {
             sinceUp = 0;
             setStep(step - 1, String.format(Locale.ROOT, "headroom at %.0f FPS", fps));
         } else if (step > 0 && !down && !up) considerSmoothing(gpu, fps, goal);
+    }
+
+    private static int stepDown(double reached) {
+        int next = step + 1;
+        while (next < DEEP && Math.pow(STEPS[next] / STEPS[step], 2) > reached) next++;
+        return next;
     }
 
     private static void considerSmoothing(boolean gpu, double fps, double goal) {
@@ -240,13 +249,14 @@ public final class MercurizerRenderScale {
         }
     }
 
-    private static void finishSmoothTry(double fps, double goal) {
+    private static void finishSmoothTry(double fps, double goal, boolean hopeless) {
         boolean reachesGoal = fps >= goal * 0.95;
         boolean cheap = fpsBeforeSmooth < goal * 0.95 && fps >= fpsBeforeSmooth * 0.95;
+        smoothWindows = 0;
         smoothMeasured = !reachesGoal;
         if (!reachesGoal && !cheap) {
             method = Method.OWN;
-            smoothHold = HOLD << Math.min(smoothTries++, 3);
+            smoothHold = HOLD << (hopeless ? 3 : Math.min(smoothTries++, 3));
         }
         LOGGER.info("[Mercurizer] Smoothing {} ({} FPS before, {} with it)", method == Method.SMOOTH ? "on" : "off, too slow here",
                 Math.round(fpsBeforeSmooth), Math.round(fps));
@@ -273,7 +283,7 @@ public final class MercurizerRenderScale {
         }
         if (refresh <= 0) refresh = 60;
         int limit = mc.options.framerateLimit().get();
-        return limit > 0 && limit < 260 ? Math.min(limit, refresh) : refresh;
+        return limit > 0 && limit < MercurizerBottleneck.unlimitedFps() ? Math.min(limit, refresh) : refresh;
     }
 
     private static void setStep(int next, String why) {
