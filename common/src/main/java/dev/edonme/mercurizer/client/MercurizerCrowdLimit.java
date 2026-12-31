@@ -33,7 +33,7 @@ public final class MercurizerCrowdLimit {
 
     public static boolean keep(Entity entity, double cameraX, double cameraY, double cameraZ) {
         if (!(entity instanceof Mob mob)) return true;
-        int limit = STEPS[step];
+        int limit = MercurizerTrial.isRunning() ? 0 : STEPS[step];
         if (limit > 0 && entity.distanceToSqr(cameraX, cameraY, cameraZ) > (double) limit * limit && !important(mob)) {
             hidden++;
             return false;
