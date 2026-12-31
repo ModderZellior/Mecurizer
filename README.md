@@ -12,7 +12,7 @@ A Sodium addon for Fabric that gets more FPS out of integrated graphics, older l
 2. Put Mercurizer in your `mods` folder.
 3. Start the game. A short benchmark runs on the first launches, after that everything is set.
 
-Every branch is one Minecraft version. All of them have the same features, on OpenGL and, from 26.2 on, on Vulkan.
+Every branch is one Minecraft version. They have nearly the same features, the main difference is that Fewer visibility checks needs 26.1.2 or newer. Vulkan works from 26.2 on.
 
 ## How much it helps
 
@@ -56,9 +56,17 @@ These come from separate tests, so they don't add up exactly.
 
 **Chunk threads and animations** (on) keep CPU time free for the game. Half of your CPU threads build chunks, fewer on phones. Water, lava and fire pause on slow frames, unless you have a fast CPU.
 
+**Fewer visibility checks** (on, 26.1.2 and newer) leaves out most of the repeated checks Sodium does while you move to find out which chunks are visible. This can make flying smoother on slower CPUs.
+
 **Fewer distant mobs** (off) stops drawing the furthest mobs in a big crowd while the CPU keeps you below your FPS goal. Players, bosses and mobs that are named, leashed, glowing or ridden always stay visible.
 
 **Help with finding problems:** a tip that shows whether the CPU or GPU limits you, a guess at what caused a stutter in F3, a warning when the game runs on the wrong graphics card, and **Save report**, which writes your hardware, settings and mods to a text file.
+
+**Compare with Sodium** switches between Mercurizer and Sodium alone for one to three minutes while you stand still, then shows the FPS of both in chat. VSync, render scale and Fewer distant mobs are off meanwhile.
+
+**What costs the most here?** lowers one graphics setting after the other and shows which ones would gain FPS where you are. It takes two to four minutes and puts your settings back. You can then use the faster ones, and undo that later.
+
+**Fix memory stutters** appears in the menu when memory cleanup keeps causing stutters or Minecraft's memory is nearly full, and your PC has room for a fix. It copies the Java arguments for your launcher. It isn't shown on phones.
 
 Distance meshing and render scale are off while a shader pack is in use. Render scale also stays off with Better Resolution.
 
