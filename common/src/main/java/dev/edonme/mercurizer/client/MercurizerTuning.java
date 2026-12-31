@@ -11,6 +11,9 @@ public final class MercurizerTuning {
     private static volatile float uploadFraction = 0.04f;
     private static volatile long minUploadBudgetNs = 500_000L;
     private static volatile long textureAnimThresholdNs = Long.MAX_VALUE;
+    private static final float SODIUM_UPLOAD_FRACTION = 0.3f;
+    private static final long SODIUM_MIN_UPLOAD_BUDGET_NS = 10_000_000L;
+
     private static volatile MercurizerBenchmarkResult lastResult;
     private static volatile MercurizerBenchmarkResult latestRaw;
     private static volatile MercurizerBenchmarkResult appliedResult;
@@ -91,6 +94,7 @@ public final class MercurizerTuning {
     public static MercurizerBenchmarkResult getLatestRaw() { return latestRaw != null ? latestRaw : lastResult; }
 
     public static float getUploadFraction() {
+        if (MercurizerComparison.isSodiumOnly()) return SODIUM_UPLOAD_FRACTION;
         MercurizerConfig.Values config = MercurizerConfig.get();
         float base = getBaseUploadFraction();
         float f = MercurizerConfig.isEnabled(config.dynamicUploadScaling)
@@ -109,6 +113,7 @@ public final class MercurizerTuning {
     }
 
     public static long getMinUploadBudgetNs() {
+        if (MercurizerComparison.isSodiumOnly()) return SODIUM_MIN_UPLOAD_BUDGET_NS;
         long base = getBaseMinUploadBudgetNs();
         if (!MercurizerConfig.isEnabled(MercurizerConfig.get().dynamicUploadScaling)) return base;
         return MercurizerFrameTracker.getDynamicMinBudgetNs(base);

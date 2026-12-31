@@ -18,7 +18,7 @@ public final class MercurizerRuntimePolicy {
     }
 
     public static SortBehavior getSortBehavior(SortBehavior configured) {
-        return configured == SortBehavior.OFF ? configured : SortBehavior.DYNAMIC_DEFER_NEARBY_ONE_FRAME;
+        return configured == SortBehavior.OFF || MercurizerComparison.isSodiumOnly() ? configured : SortBehavior.DYNAMIC_DEFER_NEARBY_ONE_FRAME;
     }
 
     public static int getSodiumChunkWorkerCount() {
@@ -39,6 +39,7 @@ public final class MercurizerRuntimePolicy {
         if (MercurizerMobile.isMobile()) {
             defaultChunkWorkerCount = Math.min(defaultChunkWorkerCount, MercurizerMobile.chunkWorkerLimit(cores));
         }
+        if (MercurizerComparison.isSodiumOnly()) return sodiumDefault;
         Integer configured = MercurizerConfig.get().chunkBuilderThreads;
         if (configured != null) {
             return Math.max(1, Math.min(cores, configured));
@@ -53,6 +54,7 @@ public final class MercurizerRuntimePolicy {
     }
 
     public static boolean shouldAnimateVisibleTexturesThisFrame(long frameTimeNanos) {
+        if (MercurizerComparison.isSodiumOnly()) return true;
         long limit = MercurizerTuning.getTextureAnimThresholdNs();
         if (MercurizerConfig.get().textureAnimThresholdMs == null) {
             if (preferSafeStagingPath()) limit = 33_000_000L;
