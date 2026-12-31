@@ -11,6 +11,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class MercurizerFeatureScreen extends Screen {
     private static final int ROW_HEIGHT = 22;
@@ -57,6 +58,15 @@ public class MercurizerFeatureScreen extends Screen {
                 value -> config.crowdLimit = value ? Boolean.TRUE : null);
         addToggle(this.rightX, this.topY + ROW_HEIGHT, "stutter_analysis", MercurizerConfig.isEnabled(config.stutterAnalysis),
                 value -> config.stutterAnalysis = value ? null : Boolean.FALSE);
+        if (MercurizerMemoryTip.applies()) {
+            addRenderableWidget(Button.builder(Component.translatable("mercurizer.options.memory_tip"), button -> {
+                        this.minecraft.keyboardHandler.setClipboard(MercurizerMemoryTip.arguments());
+                        button.setMessage(Component.translatable("mercurizer.options.memory_tip.copied"));
+                    })
+                    .tooltip(Tooltip.create(MercurizerMemoryTip.explanation()))
+                    .bounds(this.rightX, this.topY + ROW_HEIGHT * 2, this.columnWidth, 20)
+                    .build());
+        }
 
         addRenderableWidget(Button.builder(Component.translatable("mercurizer.options.save_report"), button -> {
                     String saved = MercurizerReportFile.save();
@@ -74,6 +84,17 @@ public class MercurizerFeatureScreen extends Screen {
                 .bounds(this.rightX, this.toolsY, this.columnWidth, 20)
                 .build());
 
+        addTrial(this.leftX, "compare", MercurizerComparison::new);
+        if (MercurizerCostScreen.hasSomethingToShow()) {
+            addRenderableWidget(Button.builder(Component.translatable("mercurizer.options.costs"),
+                            button -> this.minecraft.setScreen(new MercurizerCostScreen(this)))
+                    .tooltip(Tooltip.create(Component.translatable("mercurizer.costs.show.tooltip")))
+                    .bounds(this.rightX, this.toolsY + ROW_HEIGHT, this.columnWidth, 20)
+                    .build());
+        } else {
+            addTrial(this.rightX, "costs", MercurizerCostFinder::new);
+        }
+
         int third = (this.columnWidth * 2 - 10) / 3;
         int bottomY = this.height - 28;
         addRenderableWidget(Button.builder(Component.translatable("mercurizer.options.details"),
@@ -89,6 +110,20 @@ public class MercurizerFeatureScreen extends Screen {
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(this.rightX + this.columnWidth - third, bottomY, third, 20)
                 .build());
+    }
+
+    private void addTrial(int x, String key, Supplier<MercurizerTrial> trial) {
+        boolean inWorld = this.minecraft.level != null;
+        Button button = Button.builder(Component.translatable("mercurizer.options." + key), pressed -> {
+                    MercurizerConfig.save();
+                    this.minecraft.setScreen(null);
+                    MercurizerTrial.start(trial.get());
+                })
+                .tooltip(Tooltip.create(Component.translatable(inWorld ? "mercurizer.options." + key + ".tooltip" : "mercurizer.trial.no_world")))
+                .bounds(x, this.toolsY + ROW_HEIGHT, this.columnWidth, 20)
+                .build();
+        button.active = inWorld;
+        addRenderableWidget(button);
     }
 
     private void addToggle(int x, int y, String key, boolean current, Consumer<Boolean> setter, Object... tooltipArgs) {

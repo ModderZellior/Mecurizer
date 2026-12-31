@@ -1,5 +1,6 @@
 package dev.edonme.mercurizer.client.mesh;
 
+import dev.edonme.mercurizer.client.MercurizerComparison;
 import dev.edonme.mercurizer.client.MercurizerConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,6 +37,7 @@ public final class DistantLeaves {
     }
 
     public static boolean enabled() {
+        if (MercurizerComparison.isSodiumOnly()) return false;
         Boolean configured = MercurizerConfig.get().distantLeaves;
         return configured == null || configured;
     }
